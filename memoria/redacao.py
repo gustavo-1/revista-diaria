@@ -354,6 +354,14 @@ def sortear(args):
     rnd.shuffle(confs)
     classico = _classico_pwl(rnd) if paper.startswith("clássico") else None
 
+    # perfil do leitor: reescrito a cada 7 dias a partir dos sinais
+    perfil_at = None
+    if os.path.exists("memoria/perfil_leitor.md"):
+        m = re.search(r"^atualizado:\s*(\d{4}-\d{2}-\d{2})", open("memoria/perfil_leitor.md", encoding="utf-8").read(), re.M)
+        perfil_at = m.group(1) if m else None
+    revisar_perfil = perfil_at is None or (d - dt.date.fromisoformat(perfil_at)).days >= 7
+    curtas = [x for x in estado.get("edicoes_curtas", []) if (d - dt.date.fromisoformat(x)).days < 7]
+
     plano = {
         "data": d.isoformat(),
         "dia_da_semana": ["segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"][dia],
@@ -367,6 +375,8 @@ def sortear(args):
         "conceito_para_revisao_no_quiz": revisao,
         "territorio_de_expansao_hoje": territorio,
         "conferencias_recentes_para_descoberta": confs[:5],
+        "perfil_do_leitor": {"atualizado": perfil_at, "revisar_hoje": revisar_perfil},
+        "edicoes_curtas_nos_ultimos_7_dias": len(curtas),
         "fontes_para_varrer_por_grupo": plano_fontes,
     }
     varridas = [f["id"] for lst in plano_fontes.values() for f in lst] + [f["id"] for f in (territorio or {}).get("fontes", [])]
@@ -612,6 +622,7 @@ class Verificador(html.parser.HTMLParser):
             self.erros.append(f"<{tag}> dentro de <pre>: escape < > & no código")
         if tag == "article" and "ed" in (a.get("class") or ""):
             self.article_id = a.get("data-id")
+            self.curta = a.get("data-formato") == "curta"
         if tag == "a":
             h = a.get("href") or ""
             if not (h.startswith("https://") or h.startswith("#e-")):
@@ -746,10 +757,16 @@ def validar(args):
     if v.componentes["quiz"] == 0:
         v.avisos.append("nenhum quiz nesta edição")
     palavras = len(" ".join(v.texto).split())
-    if not 6 <= len(v.secoes) <= 10:
-        v.avisos.append(f"{len(v.secoes)} seções (alvo: 6 a 9, mais fundas)")
-    if not 2300 <= palavras <= 4000:
-        v.avisos.append(f"{palavras} palavras (alvo: 2.500 a 3.500)")
+    if getattr(v, "curta", False):
+        if not 4 <= len(v.secoes) <= 6:
+            v.avisos.append(f"{len(v.secoes)} seções (edição curta: 4 a 6)")
+        if not 1100 <= palavras <= 2300:
+            v.avisos.append(f"{palavras} palavras (edição curta: 1.200 a 2.000)")
+    else:
+        if not 6 <= len(v.secoes) <= 10:
+            v.avisos.append(f"{len(v.secoes)} seções (alvo: 6 a 8, mais fundas)")
+        if not 2300 <= palavras <= 4000:
+            v.avisos.append(f"{palavras} palavras (alvo: 2.500 a 3.500)")
     if len(v.imagens) > IMG_MAX_N:
         v.erros.append(f"{len(v.imagens)} imagens (máximo {IMG_MAX_N} por edição)")
     forma = forma_de(open(caminho, encoding="utf-8").read())
@@ -822,6 +839,8 @@ def fechar(args):
                     trilhas[terr["id"]] = max(trilhas.get(terr["id"], 0), t["degraus"].index(temp["degrau"]) + 1)
                 estado["trilhas"] = trilhas
             estado["temporada"] = temp
+    if ent.get("formato") == "curta":
+        estado["edicoes_curtas"] = (estado.get("edicoes_curtas", []) + [ent["id"]])[-10:]
     gravar("memoria/estado.json", estado); alterados.append("memoria/estado.json")
 
     # saúde e uso das fontes
@@ -870,6 +889,9 @@ def fechar(args):
     ag["itens"] = [i for i in ag["itens"] if (i.get("fim") or i.get("inicio") or "9999") >= lim]
     ag["itens"].sort(key=lambda i: i.get("inicio") or "9999")
     gravar("memoria/agenda.json", ag); alterados.append("memoria/agenda.json")
+
+    if ent.get("perfil_atualizado") and os.path.exists("memoria/perfil_leitor.md"):
+        alterados.append("memoria/perfil_leitor.md")
 
     diario = f"memoria/execucoes/{ent['id']}.json"
     if os.path.exists(diario):
