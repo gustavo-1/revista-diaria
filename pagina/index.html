@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compilado — revista diária</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a weekly-magazine editor who is also a patient senior dev — opinionated, precise, never hype.
+   IDEA: a printed technical periodical: masthead with edition number, rubricas, ruled columns, a sumário you tick off.
+   PICTURE: each edition brings its own cover figure (diagram or chart) right under the headline.
+   COLOUR and TYPE: white paper, ink #121212, newsroom red tab, slate for links, pale blue panels; Source Serif 4 + Inter, JetBrains Mono only for code.
+   LAYOUT: red tab top-left, headline full width, reading column ~70ch with a sticky sumário on wide screens, rules between sections. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#10191e);--ink:light-dark(#121212,#e8eef1);--mut:light-dark(#56636c,#9fb0ba);
+--red:light-dark(#e3120b,#ff5a4f);--tab:light-dark(#e3120b,#c9140c);--redink:light-dark(#c4120a,#ff7a70);--slate:light-dark(#2e6f8e,#86bfdb);
+--panel:light-dark(#e3ecf0,#182730);--rule:light-dark(#d3dce1,#2a3b45);--code:light-dark(#f4f7f9,#0b1317);
+--leve:light-dark(#f1f5f7,#142028);--c1:light-dark(#c4120a,#e8564b);--c2:light-dark(#1f72a8,#3f93cf);--c3:light-dark(#b06a00,#d08a1e);--c4:light-dark(#7b4fb5,#a07ad6);}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+a{color:var(--slate);text-underline-offset:2px}
+.scroll{overflow-x:auto}.scroll a,.scroll button{flex:none}
+.band{padding:clamp(20px,3vw,40px) max(5vw,16px)}
+.mast{display:grid;grid-template-columns:auto 1fr;gap:6px 22px;align-items:end;border-bottom:1px solid var(--rule);padding-bottom:18px}
+.tab{background:var(--tab);color:#fff;font:700 clamp(30px,4.6vw,46px)/1 "Source Serif 4",Georgia,serif;padding:14px 18px 12px;margin-top:calc(-1 * clamp(20px,3vw,40px));grid-row:span 2;letter-spacing:-.01em}
+.tab small{display:block;font:500 13px/1.2 Inter,sans-serif;opacity:.9;margin-top:6px;letter-spacing:0}
+.tag{margin:0;font:400 italic 18px/1.3 "Source Serif 4",serif;color:var(--ink)}
+.edinfo{margin:0;color:var(--mut);font-size:14px}
+nav.views{display:flex;gap:4px;align-items:center;padding:8px max(5vw,16px);border-bottom:1px solid var(--rule);background:var(--bg);position:relative;z-index:5}
+@media(min-width:900px){nav.views{position:sticky;top:0}html{scroll-padding-top:76px}}
+nav.views a,nav.views button{flex:none;font:500 15px Inter,sans-serif;color:var(--ink);text-decoration:none;padding:10px 12px;min-height:44px;border:0;background:none;border-radius:6px;cursor:pointer;display:inline-flex;align-items:center}
+nav.views a[aria-current=page]{box-shadow:inset 0 -3px 0 var(--red)}
+nav.views a:hover,nav.views button:hover:not(:disabled){background:var(--panel)}
+nav.views button:disabled{opacity:.35;cursor:default}
+.sp{flex:1}
+:focus-visible{outline:3px solid var(--slate);outline-offset:2px}
+.wrap{display:grid;gap:40px;padding:28px max(5vw,16px) 64px;max-width:1240px;margin:0 auto}
+@media(min-width:1040px){.wrap.com-sum{grid-template-columns:240px minmax(0,1fr)}.sumario{position:sticky;top:76px;align-self:start}}
+.sumario{border-top:3px solid var(--ink);padding-top:10px;font-size:14px}
+.sumario summary{font:600 15px Inter;cursor:pointer;min-height:44px;display:flex;align-items:center}
+.sumario ol{list-style:none;margin:0;padding:0}
+.sumario li a{display:flex;gap:8px;padding:7px 0;border-bottom:1px solid var(--rule);color:var(--ink);text-decoration:none}
+.sumario li a .ok{width:16px;flex:none;color:var(--slate);font-weight:600}
+.sumario li.lida a{color:var(--mut)}
+.sumario .prog{margin:10px 0 0;color:var(--mut)}
+main{max-width:740px}
+.capa h1{font:700 clamp(32px,5vw,50px)/1.05 "Source Serif 4",Georgia,serif;text-wrap:balance;margin:6px 0 14px;letter-spacing:-.015em}
+.linha-fina{font:400 20px/1.45 "Source Serif 4",serif;color:var(--mut);margin:0 0 24px}
+.rubrica{font:600 13px/1.3 Inter;color:var(--redink);margin:0}
+.camadas{display:grid;gap:6px;margin:8px 0 8px}
+.cam{border-radius:4px;padding:14px 16px;display:grid;gap:8px}
+.cam-nome{font:600 13px Inter;color:var(--mut)}
+.cam p{margin:0;font:600 17px/1.35 "Source Serif 4",serif}
+.cam.topo{background:var(--panel)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips span{background:var(--bg);border:1px solid var(--rule);border-radius:999px;padding:5px 12px;font-size:14px}
+.cam.ponte{background:var(--tab);color:#fff;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;padding:10px 16px}
+.cam.ponte span{font:700 18px "JetBrains Mono",monospace}
+.cam.ponte em{font:italic 15px "Source Serif 4",serif;opacity:.95}
+.cam.meio{border:2px solid var(--ink)}
+.cam.base{background:var(--ink);color:var(--bg)}.cam.base .cam-nome{color:inherit;opacity:.75}
+.sec{border-top:1px solid var(--rule);padding-top:26px;margin-top:40px}
+.sec h2{font:700 clamp(26px,3.4vw,34px)/1.12 "Source Serif 4",serif;text-wrap:balance;margin:6px 0 14px}
+.sec h3{font:600 20px/1.3 "Source Serif 4",serif;margin:28px 0 8px}
+.sec p,.sec li{max-width:70ch}
+.sec li{margin:6px 0}
+code{font:14.5px "JetBrains Mono",monospace;background:var(--code);padding:1px 5px;border-radius:3px;overflow-wrap:anywhere}
+pre{position:relative;overflow-x:auto;background:var(--code);border:1px solid var(--rule);border-radius:6px;padding:16px;margin:14px 0;font-size:14px;line-height:1.55}
+pre code{background:none;padding:0;overflow-wrap:normal;white-space:pre}
+pre:has(>.copiar){padding-top:44px}
+.copiar{position:absolute;top:6px;right:6px;font:500 13px Inter;min-height:34px;padding:4px 10px;border:1px solid var(--rule);border-radius:5px;background:var(--bg);color:var(--ink);cursor:pointer}
+.st{display:inline-block;font:600 12px/1 Inter;padding:4px 7px;border-radius:4px;vertical-align:2px;white-space:nowrap}
+.st.ga{background:light-dark(#dcefe2,#173a26);color:light-dark(#1d6b3a,#8fd9a8)}
+.st.beta{background:light-dark(#fdebd2,#3b2a12);color:light-dark(#8a4b00,#f5c27a)}
+.st.preview,.st.anuncio{background:var(--panel);color:var(--slate)}
+.acao,.nota{background:var(--panel);border-radius:8px;padding:14px 18px;margin:18px 0;max-width:70ch}
+.acao strong:first-child{color:var(--redink)}
+.nota ul{padding-left:20px;margin:6px 0 0}
+.obs{font-size:14px;color:var(--mut)}
+.fontes{font-size:14px;color:var(--mut);border-top:1px dashed var(--rule);padding-top:10px;margin-top:22px}
+table.dados{border-collapse:collapse;width:100%;font-size:15px;margin:10px 0}
+table.dados th{text-align:left;font:600 13px Inter;color:var(--mut);border-bottom:2px solid var(--ink);padding:8px 10px}
+table.dados td{border-bottom:1px solid var(--rule);padding:8px 10px}
+table.dados .n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.graf{margin:18px 0 6px}
+.graf svg{width:100%;height:auto;max-width:620px;display:block}
+.graf .eixo{font:600 19px Inter;fill:var(--ink)}
+.graf .val{font:500 19px Inter;fill:var(--ink)}
+.graf .guia{stroke:var(--rule);stroke-width:1.5}
+.graf .anel{stroke:var(--bg);stroke-width:2}
+.graf figcaption{font-size:14px;color:var(--mut);margin-top:6px}
+.legenda{display:flex;gap:18px;font-size:14px;margin-bottom:6px}
+.legenda i{display:inline-block;width:14px;height:4px;border-radius:2px;margin-right:6px;vertical-align:middle}
+details.dica,details.solucao{border:1px solid var(--rule);border-radius:6px;padding:0 14px;margin:10px 0;max-width:70ch}
+details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center;gap:8px;list-style:none}
+details summary::-webkit-details-marker{display:none}
+details summary::before{content:"";flex:none;width:0;height:0;border-left:6px solid currentColor;border-top:5px solid transparent;border-bottom:5px solid transparent;transition:transform .15s}
+details[open]>summary::before{transform:rotate(90deg)}
+details.solucao[open]{background:var(--code)}
+ul.check{list-style:none;padding:0}ul.check li{padding-left:28px;position:relative}
+ul.check li::before{content:"";position:absolute;left:4px;top:8px;width:10px;height:6px;border-left:2px solid var(--red);border-bottom:2px solid var(--red);transform:rotate(-45deg)}
+ul.agenda{list-style:none;padding:0}
+ul.agenda li{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:14px;padding:12px 0;border-bottom:1px solid var(--rule)}
+ul.agenda time{font:600 22px/1.1 "Source Serif 4",serif;color:var(--redink);white-space:nowrap}
+.sumario li a .sum-min{margin-left:auto;color:var(--mut);font-size:12.5px;white-space:nowrap}
+.sec>.rubrica,.capa>.rubrica{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+.peso{margin-left:auto;font:500 12.5px Inter;color:var(--mut);white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.barras-peso{display:inline-flex;gap:2px;align-items:flex-end}.barras-peso i{display:block;width:4px;border-radius:1px;background:var(--rule)}
+.barras-peso i:nth-child(1){height:6px}.barras-peso i:nth-child(2){height:9px}.barras-peso i:nth-child(3){height:12px}.barras-peso i.on{background:var(--slate)}
+.trilha{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:2px 0 4px;font:500 13px Inter;color:var(--mut)}
+.trilha .passos{display:inline-flex;gap:3px}.trilha .passos i{display:block;width:16px;height:6px;border-radius:2px;background:var(--rule)}
+.trilha .passos i.feito{background:var(--slate)}.trilha .passos i.agora{background:var(--red)}
+.sec[data-territorio]{border-top:3px solid var(--slate)}
+figure.imagem{margin:24px 0}
+figure.imagem .moldura{background:#fff;border:1px solid var(--rule);border-radius:8px;padding:clamp(8px,2vw,16px)}
+figure.imagem img{display:block;width:100%;height:auto}
+figure.imagem figcaption,figure.grafico figcaption{font-size:14px;color:var(--mut);margin-top:8px;max-width:70ch}
+aside.glossario{background:var(--panel);border-radius:6px;padding:10px 14px;margin:14px 0;font-size:14.5px;line-height:1.5;max-width:70ch}
+aside.glossario b{display:block;font:700 15px "Source Serif 4",serif;color:var(--ink)}
+blockquote.destaque{margin:28px 0;padding:14px 0;border-top:2px solid var(--ink);border-bottom:1px solid var(--rule);font:500 italic clamp(21px,2.4vw,26px)/1.35 "Source Serif 4",serif;max-width:34em}
+blockquote.destaque p{margin:0}
+.numero{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 18px;align-items:center;margin:24px 0;padding:10px 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);max-width:70ch}
+.numero strong{font:700 clamp(40px,6vw,62px)/1 "Source Serif 4",serif;color:var(--redink);letter-spacing:-.02em;white-space:nowrap}
+.numero span{font-size:16px}
+ol.linha-tempo{list-style:none;padding:0;margin:20px 0;max-width:70ch}
+ol.linha-tempo li{display:grid;grid-template-columns:4.6em minmax(0,1fr);gap:2px 12px;padding:10px 0;border-top:1px solid var(--rule)}
+ol.linha-tempo time{font:700 21px/1.15 "Source Serif 4",serif;color:var(--redink);white-space:nowrap}
+ol.linha-tempo time{grid-row:span 2}ol.linha-tempo b,ol.linha-tempo span{grid-column:2}
+ol.linha-tempo b{display:block;font-weight:600}ol.linha-tempo span{font-size:15px}
+.comparar{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));border-top:2px solid var(--ink);margin:20px 0}
+.comparar>div{padding:12px 16px 14px 0;border-bottom:1px solid var(--rule)}
+.comparar h4{font:700 19px/1.25 "Source Serif 4",serif;margin:0 0 6px}.comparar ul{padding-left:18px;margin:0;font-size:15px}.comparar li{margin:4px 0}
+.comparar .veredito{font-weight:600;margin:8px 0 0;font-size:15px}
+dl.ficha-tecnica{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:1px;background:var(--rule);border:1px solid var(--rule);border-radius:6px;overflow:hidden;margin:18px 0;max-width:70ch}
+dl.ficha-tecnica>div{background:var(--bg);padding:10px 12px}dl.ficha-tecnica dt{font:600 12.5px Inter;color:var(--mut)}dl.ficha-tecnica dd{margin:2px 0 0;font:600 15.5px/1.35 Inter}
+.progresso{position:fixed;top:0;left:0;height:3px;width:100%;background:var(--red);transform-origin:0 50%;transform:scaleX(0);z-index:30;pointer-events:none}
+.fim-ed{margin-top:56px;border-top:3px solid var(--ink);padding-top:14px}
+.fim-links{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px;margin-top:10px}
+.fim-links a{display:grid;gap:4px;padding:14px 16px;background:var(--panel);border-radius:8px;color:var(--ink);text-decoration:none;min-height:44px}
+.fim-links a span{font:500 13px Inter;color:var(--mut)}.fim-links a strong{font:700 18px/1.25 "Source Serif 4",serif}.fim-links a:hover strong{text-decoration:underline}
+.edinfo .num{font-weight:700;color:var(--ink)}.edinfo span+span::before{content:"";display:inline-block;width:4px;height:4px;border-radius:50%;background:var(--mut);opacity:.6;margin:0 9px;vertical-align:middle}
+.banda{border-bottom:1px solid var(--rule)}.banda[hidden]{display:none}
+.banda-in{max-width:1360px;margin:0 auto;padding:26px max(5vw,16px) 22px;display:grid;gap:18px}
+.banda .capa h1{font-size:clamp(36px,5.4vw,60px);max-width:18ch;margin:6px 0 12px}
+.banda .capa .linha-fina{max-width:62ch;font-size:clamp(18px,1.8vw,21px)}
+.banda .capa figure{margin:6px 0 0}
+.tarja{margin:0!important;max-width:none!important;background:light-dark(#fff4d8,#33290f)!important;border:1px solid light-dark(#efd38a,#5b4a1c);border-radius:8px}
+.chamadas{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));border-top:2px solid var(--ink)}
+.chamadas a{display:grid;gap:4px;align-content:start;padding:12px 16px 4px 0;color:var(--ink);text-decoration:none;min-height:44px}
+.chamadas a span{font:600 13px Inter;color:var(--redink)}.chamadas a strong{font:700 19px/1.25 "Source Serif 4",serif}
+.chamadas a:hover strong{text-decoration:underline}
+.sec[data-peso=leve]{background:var(--leve);border-top:0;border-radius:10px;padding:20px clamp(14px,2.4vw,24px) 6px}
+.sec[data-peso=denso]>p:not(.rubrica):not(.trilha):not(.fontes):not(.obs),.sec[data-peso=denso]>ul:not(.notas)>li,.sec[data-peso=denso]>ol:not(.linha-tempo)>li{font:400 18px/1.62 "Source Serif 4",Georgia,serif}
+ul.notas{columns:2 280px;column-gap:32px;padding-left:18px}ul.notas li{break-inside:avoid;margin:0 0 12px}
+.runner{background:#0f1a20;color:#e6edf1;border-color:#0f1a20}
+.runner .rot,.runner .runner-status,.runner small{color:#9fb0ba}
+.runner .editor{background:#0a1216;color:#e6edf1;border:1px solid #2a3b45}
+.runner .chip-lang{background:#1d2e37;color:#9fd0ea}
+.runner .runner-botoes button{background:#18262d;color:#e6edf1;border-color:#2f434d}
+.runner .runner-botoes button.forte{background:#e3120b;border-color:#e3120b;color:#fff}
+.runner .runner-res li{background:#18262d}.runner .runner-res .passou .marca{color:#8fd9a8}.runner .runner-res .falhou .marca,.runner .runner-res .err{color:#ff8a80}
+.runner pre.saida{background:#0a1216;border-color:#2a3b45;color:#e6edf1}
+details.fontes-det{margin-top:18px;font-size:14px;color:var(--mut);border-top:1px solid var(--rule)}
+details.fontes-det summary{min-height:40px;font:500 14px Inter;color:var(--mut)}
+details.fontes-det .fontes{border:0;margin:0 0 10px;padding:0}
+figure.diagrama{margin:22px 0;padding:clamp(10px,2vw,18px);background:var(--panel);border-radius:8px}
+figure.diagrama svg{max-width:100%;height:auto;display:block;margin:0 auto}
+figure.diagrama pre.mermaid-src{background:none;border:0;margin:0;color:var(--mut);font-size:13px}
+figure.diagrama figcaption{font-size:14px;color:var(--mut);margin-top:8px}
+.passo-a-passo{border:1px solid var(--rule);border-radius:8px;padding:14px 16px;margin:20px 0;max-width:70ch}
+.passo-a-passo .quadro[hidden]{display:none}
+.passos-nav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;border-top:1px solid var(--rule);padding-top:8px}
+.passos-nav button{font:500 14px Inter;min-height:44px;padding:8px 12px;border:1px solid var(--rule);border-radius:6px;background:var(--bg);color:var(--ink);cursor:pointer}
+.passos-nav button:disabled{opacity:.4;cursor:default}.passos-nav span{font:500 14px Inter;color:var(--mut)}
+@media(max-width:1039px){.wrap{gap:20px}}
+@media(max-width:600px){#ant,#prox{display:none}.banda-in{padding-top:18px}.chamadas a{padding-right:0}.sec[data-peso=leve]{margin-inline:-6px}}
+@media(min-width:720px){.chamadas a+a{border-left:1px solid var(--rule);padding-left:16px}}
+@media(min-width:720px){
+ol.linha-tempo{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:18px;border-top:2px solid var(--ink);max-width:none}
+ol.linha-tempo li{display:block;border-top:0;position:relative;padding:20px 0 0}
+ol.linha-tempo li::before{content:"";position:absolute;top:-7px;left:0;width:12px;height:12px;border-radius:50%;background:var(--red);box-shadow:0 0 0 3px var(--bg)}
+ol.linha-tempo time{display:block;margin-bottom:4px;grid-row:auto}
+.comparar>div+div{border-left:1px solid var(--rule);padding-left:16px}}
+@media(min-width:1280px){
+.wrap{max-width:1360px;padding-inline:48px}
+.wrap.com-sum{grid-template-columns:200px 660px 260px;column-gap:32px;justify-content:center}
+.wrap.com-sum main{max-width:660px}
+.wrap.com-sum aside.glossario,.wrap.com-sum blockquote.destaque{float:right;clear:right;width:260px;margin:4px -292px 16px 24px;background:none;border-radius:0;padding:10px 0 0;border-top:2px solid var(--red);font-size:14px}
+.wrap.com-sum blockquote.destaque{font-size:19px;border-bottom:0}
+.wrap.com-sum figure.imagem,.wrap.com-sum .larga,.wrap.com-sum .capa figure{margin-right:-292px;clear:right}
+.wrap.com-sum ol.linha-tempo{clear:right}}
+@media(prefers-reduced-motion:reduce){.progresso{display:none}}
+.runner{border:2px solid var(--ink);border-radius:8px;padding:16px;margin:18px 0;display:grid;gap:8px;max-width:760px}
+.runner-topo{display:flex;align-items:center;gap:10px}.runner-topo strong{font:700 18px "Source Serif 4",serif}
+.chip-lang{font:600 12px Inter;background:var(--panel);color:var(--slate);border-radius:4px;padding:3px 7px}
+.editor{font:14.5px/1.5 "JetBrains Mono",monospace;tab-size:4;white-space:pre;overflow-x:auto;background:var(--code);resize:vertical}
+.runner-botoes{display:flex;flex-wrap:wrap;gap:8px}
+.runner-botoes button,.q-ops button{font:500 14px Inter;min-height:44px;padding:8px 14px;border:1px solid var(--rule);border-radius:6px;background:var(--bg);color:var(--ink);cursor:pointer}
+.runner-botoes button.forte{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.runner-botoes button:disabled{opacity:.5;cursor:wait}
+.runner-status{margin:0;font-size:14.5px;color:var(--mut);min-height:1.4em}
+.runner-res{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.runner-res li{display:flex;gap:10px;padding:8px 10px;border-radius:6px;background:var(--code);font:13.5px/1.45 "JetBrains Mono",monospace;overflow-wrap:anywhere}
+.runner-res .marca{font:700 16px Inter;flex:none}.runner-res .passou .marca{color:light-dark(#1d6b3a,#8fd9a8)}.runner-res .falhou .marca,.runner-res .err{color:var(--redink)}
+.runner-res small{color:var(--mut)}pre.saida{margin:6px 0 0;padding:8px;font-size:13px}
+.quiz{border-top:3px solid var(--ink);padding-top:12px;margin:18px 0;max-width:70ch}
+.quiz-titulo{font:700 20px "Source Serif 4",serif;margin:0 0 6px}
+.questao{padding:12px 0;border-bottom:1px solid var(--rule)}
+.q-enun{margin:0 0 8px;font-weight:500}.q-num{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--ink);color:var(--bg);font:700 13px Inter;margin-right:8px}
+.chip-rev{font:600 11.5px Inter;background:var(--panel);color:var(--slate);border-radius:3px;padding:2px 6px;vertical-align:2px}
+.q-ops{display:grid;gap:6px}.q-ops button{text-align:left}
+.q-ops button.certa{border-color:light-dark(#1d6b3a,#8fd9a8);background:light-dark(#dcefe2,#173a26)}.q-ops button.errada{border-color:var(--redink);background:light-dark(#fbe3e1,#3a1714)}
+.q-ops button:disabled{cursor:default;color:var(--ink)}.q-exp{margin:8px 0 0;font-size:15px}.quiz-placar{font-weight:600;margin:10px 0 0}
+.grafico{margin:20px 0}.grafico-titulo{font:600 16px Inter;margin:0 0 6px}
+.grafico-fig{position:relative;min-height:300px}.grafico-fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.g-grade{stroke:var(--rule);stroke-width:1}.g-tick{font:12.5px Inter;fill:var(--mut)}.g-eixo{font:600 12.5px Inter;fill:var(--mut)}.g-rot{font:600 13px Inter;fill:var(--ink)}
+.g-anel{stroke:var(--bg);stroke-width:2}.g-mira{stroke:var(--mut);stroke-width:1;stroke-dasharray:3 3}
+.tip[hidden]{display:none!important}.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);padding:7px 10px;border-radius:6px;font:13px/1.4 Inter;display:grid;max-width:240px;box-shadow:0 4px 14px #0003}
+.barras{display:grid;gap:12px}.barra-grupo{display:grid;gap:4px}.barra-rot{font:500 14px Inter}
+.barra-linha{display:flex;align-items:center;gap:8px}.barra-trilho{flex:1 1 auto;min-width:0;display:block}.barra{display:block;height:14px;border-radius:0 4px 4px 0;min-width:2px}.barra-val{font:500 13px Inter;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ver-dados{margin-top:8px;font-size:14px}.ver-dados summary{min-height:36px;font-weight:500;color:var(--mut)}
+.video{display:grid;gap:8px;border:1px solid var(--rule);border-radius:8px;padding:14px;margin:18px 0;max-width:70ch}
+.video-link{display:flex;gap:14px;align-items:center;text-decoration:none;color:var(--ink)}
+.video-play{flex:none;width:52px;height:52px;border-radius:50%;border:2px solid var(--ink);display:grid;place-items:center}
+.video-play::after{content:"";border-left:14px solid var(--ink);border-top:9px solid transparent;border-bottom:9px solid transparent;margin-left:4px}
+.video-link:hover .video-play{background:var(--ink)}.video-link:hover .video-play::after{border-left-color:var(--bg)}
+.video-meta{display:grid}.video-meta strong{font:700 18px/1.25 "Source Serif 4",serif}.video-meta span{color:var(--mut);font-size:14px}
+.video p{margin:0}.capitulos{margin:0;padding-left:0;list-style:none;display:grid;gap:4px;font-size:15px}.capitulos a{font-variant-numeric:tabular-nums;font-weight:600;margin-right:8px}
+.ficha-paper{border:1px solid var(--rule);border-top:3px solid var(--ink);background:var(--bg);border-radius:0 0 8px 8px;padding:14px 18px;margin:18px 0;max-width:70ch}
+.ficha-paper .ficha-tipo{font:600 12.5px Inter;color:var(--slate);margin:0}.ficha-paper h3{margin:4px 0 2px!important}
+.ficha-paper .autores{margin:0;color:var(--mut);font-size:14.5px}
+.ficha-links{list-style:none;padding:0;margin:8px 0 0;display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14.5px}
+.ficha-meta{display:flex;flex-wrap:wrap;gap:12px;margin:8px 0 0;font-size:13.5px;color:var(--mut)}
+.fig-paper{margin:22px 0;padding:clamp(12px,2.4vw,20px);background:var(--panel);border-radius:8px}
+.fig-paper figcaption{font-size:14px;color:var(--mut);margin-top:10px}
+.fig-paper .fp-grade{display:grid;gap:8px}.fig-paper .fp-caixa{border:2px solid var(--ink);border-radius:6px;padding:8px 12px;text-align:center;font:600 14px Inter;background:var(--bg)}
+.fig-paper .fp-caixa.ac{border-color:var(--slate);background:var(--panel)}.fig-paper .fp-seta{text-align:center;color:var(--mut);font:600 14px Inter}
+.retorno{display:flex;flex-wrap:wrap;gap:2px;margin-top:18px;padding-top:6px;border-top:1px solid var(--rule)}
+.retorno button{font:500 14px Inter;min-height:44px;padding:8px 12px;border:0;border-radius:6px;background:none;color:var(--mut);cursor:pointer}
+.retorno button:hover{background:var(--panel);color:var(--ink)}
+.pedido button{font:500 14px Inter;min-height:44px;padding:8px 14px;border:1px solid var(--rule);border-radius:6px;background:var(--bg);color:var(--ink);cursor:pointer}
+@media(max-width:600px){.retorno{gap:4px;flex-wrap:nowrap}.retorno>button{font-size:13px;padding:6px 8px;min-height:40px;flex:1 1 0;white-space:nowrap}}
+.retorno button[aria-pressed=true]{background:var(--panel);color:var(--slate);font-weight:600}
+.nota-box{flex-basis:100%;display:grid;gap:6px;max-width:70ch}.nota-box[hidden]{display:none}.nota-box button{justify-self:start}
+.rot{font:600 13px Inter;color:var(--mut)}
+textarea{font:16px/1.4 Inter,sans-serif;width:100%;padding:10px 12px;border:1px solid var(--rule);border-radius:6px;background:var(--bg);color:var(--ink)}
+.ok-msg{font-size:14px;color:var(--mut);align-self:center}
+.pedido{margin-top:56px;border-top:3px solid var(--ink);padding-top:20px;max-width:70ch}
+.pedido h2{font:700 26px/1.2 "Source Serif 4",serif;margin:6px 0 8px}
+.pedido .linha{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px}
+.pedido button:disabled{opacity:.5;cursor:default}
+ul.pedidos{list-style:none;padding:0;margin:16px 0 0}ul.pedidos li{display:grid;gap:2px;padding:8px 0;border-top:1px solid var(--rule);font-size:15px}
+ul.pedidos em{font-style:normal;font-size:13px;color:var(--mut)}ul.pedidos small{color:var(--mut)}
+.arq h1,.sobre h1{font:700 clamp(32px,4.4vw,46px)/1.05 "Source Serif 4",serif;margin:0 0 10px}
+.busca{width:100%;max-width:520px;font:16px Inter;padding:12px 14px;border:1px solid var(--rule);border-radius:6px;background:var(--bg);color:var(--ink);margin:8px 0 20px}
+.item{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:16px;padding:18px 0;border-top:1px solid var(--rule)}
+.item time{font:600 15px/1.3 Inter;color:var(--mut)}
+.item h2{font:700 22px/1.2 "Source Serif 4",serif;margin:0 0 6px}.item h2 a{color:var(--ink);text-decoration:none}.item h2 a:hover{text-decoration:underline}
+.item p{margin:0;color:var(--mut);font-size:15px}
+.tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}.tags span{font-size:12px;background:var(--panel);border-radius:3px;padding:2px 6px}
+.sobre h2{font:700 26px/1.2 "Source Serif 4",serif;margin:36px 0 10px;border-top:1px solid var(--rule);padding-top:22px}
+.sobre p,.sobre li{max-width:70ch}
+.grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:1px;background:var(--rule);border:1px solid var(--rule);margin:12px 0}
+.grade div{background:var(--bg);padding:14px}.grade b{font:700 18px "Source Serif 4",serif;display:block;margin-bottom:4px}
+.fontes-lista{columns:2 280px;column-gap:32px}.fontes-lista section{break-inside:avoid;margin-bottom:18px}
+.fontes-lista h3{font:600 15px Inter;margin:0 0 4px;color:var(--redink)}.fontes-lista p{margin:0;font-size:14.5px}
+.vazio{padding:40px 0;color:var(--mut)}
+footer{border-top:1px solid var(--rule);color:var(--mut);font-size:13.5px}
+@media(max-width:600px){body{font-size:16px}.mast{grid-template-columns:1fr}.tab{grid-row:auto;justify-self:start}.item,ul.agenda li{grid-template-columns:1fr;gap:4px}
+table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){main{animation:surge .35s ease-out}@keyframes surge{from{opacity:0;transform:translateY(6px)}}}
+</style>
+<script>
+const palavrasDe=el=>{const c=el.cloneNode(true);c.querySelectorAll('script,svg,.runner,details.solucao,.grafico').forEach(x=>x.remove());return(c.textContent.match(/\S+/g)||[]).length};new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="mast band">
+  <div class="tab">Compilado<small>revista diária</small></div>
+  <p class="tag">Tecnologia para quem desenvolve e não quer parar de aprender — Salesforce, IA, academia, nuvem e fundamentos.</p>
+  <p class="edinfo" id="edinfo">Carregando a edição…</p>
+</header>
+<nav class="views scroll" aria-label="Seções da revista">
+  <a href="#" id="nav-hoje">Edição de hoje</a>
+  <a href="#arquivo" id="nav-arquivo">Arquivo</a>
+  <a href="#sobre" id="nav-sobre">Sobre a revista</a>
+  <span class="sp"></span>
+  <button id="ant" type="button">← Anterior</button>
+  <button id="prox" type="button">Próxima →</button>
+</nav>
+<div class="banda" id="banda" hidden><div class="banda-in" id="banda-in"></div></div>
+<div class="wrap" id="wrap">
+  <details class="sumario" id="sumario" hidden><summary>Nesta edição</summary><ol id="sumlist"></ol><p class="prog" id="prog"></p></details>
+  <main id="view" tabindex="-1"></main>
+</div>
+
+<template id="tpl-sobre">
+<div class="sobre">
+  <p class="rubrica">Sobre a revista</p>
+  <h1>Uma revista, não um noticiário</h1>
+  <p>O <strong>Compilado</strong> é uma revista diária feita para um leitor só <!-- PERSONALIZE: descreva o leitor -->. O objetivo não é contar tudo o que aconteceu, e sim escolher poucas coisas que valem o seu tempo, explicá-las direito e ligá-las ao que você já sabe, para que você evolua como desenvolvedor e como cientista da computação.</p>
+  <p>Cada matéria explica o que é e por que importa. Quando existe uma ação concreta, ela vem num quadro “O que fazer com isso”; quando não existe, a peça termina numa pergunta, num exercício ou num caminho para ir além. Nem tudo precisa voltar ao Salesforce: às vezes o motivo é a ideia ser bonita.</p>
+
+  <h2>Território novo</h2>
+  <p>Duas vezes por semana, uma seção leva você para fora da zona de conforto: computação distribuída e paralela, teoria da computação, computação e biologia, compiladores, hardware, criptografia e outros campos, inclusive alguns que não estão nessa lista. Os territórios vêm em <strong>temporadas</strong> de três episódios, em edições diferentes: primeiro a intuição, partindo do que você já sabe; depois o mecanismo, com algo para rodar; por fim o paper fundador ou a fronteira da pesquisa. Entre uma temporada e outra entra uma <strong>excursão</strong>, uma peça avulsa que às vezes sai do mapa. A faixa no topo da seção mostra em que degrau da trilha daquele território você está.</p>
+
+  <h2>Como uma edição nasce</h2>
+  <ol>
+    <li><strong>Descoberta.</strong> Quatro “repórteres” varrem, em paralelo, as fontes sorteadas do dia: Salesforce, negócios e regulação; pesquisa; tecnologia; cultura e vídeo. Nos dias de território, um quinto repórter explora o campo sorteado. Eles não veem as edições anteriores, para que o passado não molde a pauta de hoje.</li>
+    <li><strong>Seleção.</strong> O editor escolhe entre os candidatos pelo que é mais útil para você: relevância, chance de você não ter visto, utilidade ou prazer de leitura, qualidade da fonte e durabilidade. Seus pedidos de pauta vêm primeiro; seus votos e o que você leu até o fim desempatam.</li>
+    <li><strong>Filtro de repetição.</strong> Só depois da seleção o arquivo é consultado, e apenas para cortar o <em>mesmo item</em> já publicado. A mesma área pode voltar sempre; o mesmo assunto só volta como atualização.</li>
+    <li><strong>Checagem de forma.</strong> A estrutura de cada edição (ordem das seções, molde dos títulos, canais de vídeo, fontes dominantes) é comparada com a das últimas sete, para a revista não virar fórmula.</li>
+    <li><strong>Verificação independente.</strong> Um segundo agente, que não escreveu o texto, confere cada fato, data, número e link, e roda o desafio contra os testes, antes da publicação.</li>
+  </ol>
+
+  <h2>O que é fixo e o que varia</h2>
+  <p>Todo dia útil traz <strong>Salesforce na prática</strong>, um <strong>desafio de lógica que você resolve aqui mesmo</strong> (o Python roda no navegador, contra testes visíveis e ocultos), um <strong>quiz curto</strong> sobre o que a edição ensinou e <strong>notas rápidas</strong>. O resto segue o material do dia, sem grade fixa: a cada cinco edições entram três artigos científicos, dois vídeos e duas peças de cultura de tecnologia, e um lembrete avisa quando uma área (IA, ML, nuvem, web, arquitetura, dados, segurança, ferramentas, leitura longa) some por tempo demais. "Salesforce na prática" segue uma trilha que vai do que você já faz até tópicos de desenvolvedor sênior e arquiteto.</p>
+  <p>Cada edição tem de seis a oito seções. Cada uma mostra quantos minutos leva e se é leve, média ou densa (uma, duas ou três barrinhas), e toda edição mistura as três. A leitura é marcada sozinha quando você chega ao fim de uma seção.</p>
+  <p>Nos artigos científicos, a figura que mais explica aparece redesenhada no texto, ou, quando o repositório oficial do artigo tem licença aberta, a própria figura, sempre com crédito e licença. Os resultados viram gráficos interativos refeitos a partir das tabelas, protocolos e autômatos viram diagramas, e mecanismos podem ser percorridos passo a passo. Termos novos ganham uma nota na margem.</p>
+
+  <h2>Seu retorno muda a revista</h2>
+  <p>No fim de cada seção há botões para marcar como lida, pedir <em>mais disso</em> ou <em>menos disso</em> e deixar um comentário. No fim da edição você pode pedir uma pauta. A redação lê tudo isso antes de montar a edição seguinte: pedidos entram primeiro, votos ajustam a frequência das áreas e comentários ajustam o tom e o nível.</p>
+
+  <h2>Regras da redação</h2>
+  <ul>
+    <li><strong>Fonte primária sempre.</strong> Release notes, documentação oficial, changelog, artigo científico, texto da lei. Sites de notícia e agregadores servem para descobrir pauta, não para sustentar um fato.</li>
+    <li><strong>Status explícito.</strong> Todo recurso vem marcado como GA, Beta, Preview ou só anúncio, com data. Rumor aparece rotulado como rumor, com a origem.</li>
+    <li><strong>Opinião identificada.</strong> Quando é análise da redação, o texto diz.</li>
+    <li><strong>Imagens só com licença aberta.</strong> Figuras de terceiros entram apenas com licença que permita o uso, sempre com crédito; o resto é redesenhado.</li>
+    <li><strong>Leitura de 12 a 18 minutos</strong>, em blocos que você lê entre uma tarefa e outra.</li>
+    <li><strong>Revista pública.</strong> Qualquer pessoa com o link pode ler; nenhum dado pessoal aparece no texto.</li>
+  </ul>
+
+  <h2>Onde a redação procura</h2>
+  <p>As fontes ficam num registro com o jeito certo de acessar cada uma (página, feed, arquivo no GitHub ou busca), testado e atualizado a cada edição: uma fonte que falha ou devolve conteúdo velho passa a ser consultada por busca, e fontes novas e boas entram no rodízio.</p>
+  <div class="fontes-lista">
+    <section><h3>Salesforce</h3><p>Salesforce Developers Blog, Release Notes, Admins Blog, Newsroom, GitHub forcedotcom e trailheadapps, Salesforce Ben, Apex Hours.</p></section>
+    <section><h3>Academia brasileira</h3><p>SOL/SBC (anais BRACIS, ENIAC, STIL, KDMiLe, SBBD, SBES, WSCAD, WebMedia, SBSI), JBCS, RITA, Computação Brasil, notícias de universidades.</p></section>
+    <section><h3>Academia internacional</h3><p>Hugging Face Papers, arXiv, ACL Anthology, NeurIPS, OpenReview, PMLR, JMLR e TMLR, CVF, Quanta Magazine e os prêmios de melhor artigo das conferências que acabaram de acontecer.</p></section>
+    <section><h3>IA e modelos</h3><p>Changelogs oficiais dos laboratórios, Simon Willison, Sebastian Raschka.</p></section>
+    <section><h3>Engenharia e arquitetura</h3><p>martinfowler.com, Thoughtworks Technology Radar, InfoQ, The Pragmatic Engineer.</p></section>
+    <section><h3>Territórios novos</h3><p>Jepsen, Marc Brooker, NVIDIA Technical Blog, GPU MODE, HigherOrderCO (Bend e HVM), Papers We Love, Computational Complexity, Quanta Magazine, bioRxiv, WSCAD e SBAC-PAD.</p></section>
+    <section><h3>Nuvem, web e ferramentas</h3><p>AWS News Blog e What’s New, Cloudflare Blog, Firebase Blog, Google Developers Blog, GitHub Changelog, web.dev, ecossistema JS.</p></section>
+    <section><h3>Dados e visualização</h3><p>Datawrapper Blog, Data Visualisation Catalogue, From Data to Viz.</p></section>
+    <section><h3>Lógica e algoritmos</h3><p>OBI, CSES, USACO Guide, Maratona SBC, Neps Academy.</p></section>
+    <section><h3>Cultura e vídeo</h3><p>3Blue1Brown, Fireship, Computerphile e outros canais, Hackaday, Game Developer, Tecnoblog.</p></section>
+    <section><h3>LGPD e regulação</h3><p>ANPD, Planalto, Câmara e Senado, Data Privacy Brasil.</p></section>
+    <section><h3>Descoberta</h3><p>Hacker News e agendas de eventos, usados só para achar pauta e sempre confirmados na fonte original.</p></section>
+  </div>
+</div>
+</template>
+
+<footer class="band" id="rodape">Compilado é escrito por Claude a partir de fontes públicas, a cada dia útil. Confira sempre a fonte primária antes de levar algo para produção.</footer>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const view=$('#view'),sum=$('#sumario'),sumlist=$('#sumlist'),prog=$('#prog'),wrap=$('#wrap'),info=$('#edinfo'),banda=$('#banda'),bandaIn=$('#banda-in');
+const meses=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const dias=['domingo','segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado'];
+const fmt=id=>{const[y,m,d]=id.split('-').map(Number);const dt=new Date(Date.UTC(y,m-1,d));return `${dias[dt.getUTCDay()]}, ${d} de ${meses[m-1]} de ${y}`};
+const curta=id=>{const[y,m,d]=id.split('-').map(Number);return `${d} ${meses[m-1].slice(0,3)} ${y}`};
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
+let eds=[],atual=null,sinais={},db=null;
+
+/* Banco da página: guarda o retorno do leitor para a redação ler. Pode não existir nesta visualização. */
+const dbPronto=(async()=>{try{if(!window.claude?.use)return null;db=await window.claude.use('db')}catch(e){db=null}return db})();
+const filas={};
+function gravarSinal(chave,dados){
+  sinais[chave]=dados;store.set('compilado:s:'+chave,JSON.stringify(dados));
+  filas[chave]=(filas[chave]||Promise.resolve()).then(async()=>{const d=await dbPronto;if(!d)return;
+    try{await d.doc('sinais/'+chave).set(dados)}catch(e){console.warn('sinal não salvo',e?.code)}});
+}
+function lerLocal(chave){try{return JSON.parse(store.get('compilado:s:'+chave)||'null')}catch(e){return null}}
+
+function montarCapa(){
+  bandaIn.replaceChildren();const capa=view.querySelector('header.capa');if(!capa){banda.hidden=true;return}
+  const nota=capa.querySelector('aside.nota');if(nota){nota.classList.add('tarja');bandaIn.append(nota)}
+  bandaIn.append(capa);
+  const secs=[...view.querySelectorAll('section.sec')].slice(1);
+  const pick=[];for(const f of [s=>s.dataset.territorio,s=>s.querySelector('.ficha-paper'),s=>s.dataset.peso==='leve'&&!s.querySelector('.quiz,ul.notas'),s=>!s.querySelector('.quiz,ul.notas,.runner')]){const s=secs.find(x=>f(x)&&!pick.includes(x));if(s&&pick.length<3)pick.push(s)}
+  if(pick.length)bandaIn.insertAdjacentHTML('beforeend',`<nav class="chamadas" aria-label="Destaques da edição">${pick.map(s=>`<a href="#${esc(s.id)}" data-alvo="${esc(s.id)}"><span>${esc(s.dataset.secao||'')}</span><strong>${esc(s.querySelector('h2')?.textContent||'')}</strong></a>`).join('')}</nav>`);
+  banda.hidden=false;
+}
+banda.addEventListener('click',ev=>{const a=ev.target.closest('a[data-alvo]');if(!a)return;ev.preventDefault();document.getElementById(a.dataset.alvo)?.scrollIntoView({behavior:'smooth',block:'start'})});
+function nav(rota){for(const [id,r] of [['#nav-hoje','ed'],['#nav-arquivo','arquivo'],['#nav-sobre','sobre']]){const a=$(id);(rota===r?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))}}
+function botoes(i){const a=$('#ant'),p=$('#prox');a.disabled=i<0||i>=eds.length-1;p.disabled=i<=0;a.onclick=()=>{if(i<eds.length-1)location.hash='e-'+eds[i+1].id};p.onclick=()=>{if(i>0)location.hash='e-'+eds[i-1].id}}
+
+async function abrirEdicao(id){
+  const i=eds.findIndex(e=>e.id===id); const e=eds[i]; if(!e){view.innerHTML='<p class="vazio">Edição não encontrada.</p>';return}
+  atual=e; nav(i===0?'ed':''); botoes(i);
+  info.innerHTML=`<span class="num">${e.piloto?'Edição piloto':'Nº '+esc(e.numero)}</span><span>${esc(fmt(e.id))}</span>`;
+  view.innerHTML='<p class="vazio">Abrindo a edição…</p>';
+  try{const r=await fetch(`edicoes/${e.id.slice(0,7)}/${encodeURIComponent(e.id)}.html`,{cache:'no-cache'});if(!r.ok)throw 0;view.innerHTML=await r.text()}
+  catch(err){view.innerHTML='<p class="vazio">Não consegui carregar esta edição agora. Tente recarregar a página.</p>';banda.hidden=true;return}
+  montarCapa();
+  const palavras=palavrasDe(view)+palavrasDe(bandaIn);
+  info.insertAdjacentHTML('beforeend',`<span>${Math.max(5,Math.round(palavras/210))} min de leitura</span>`);
+  await carregarSinais(e.id);
+  enriquecer(e.id); window.scrollTo(0,0);
+}
+async function carregarSinais(id){
+  sinais={};
+  for(const s of view.querySelectorAll('section.sec')){const k=`${id}__${s.id}`;const l=lerLocal(k);if(l)sinais[k]=l}
+  const d=await Promise.race([dbPronto,new Promise(r=>setTimeout(()=>r(null),2500))]);
+  if(!d)return;
+  try{const snap=await d.collection('sinais').where('edicao','==',id).get();for(const doc of snap.docs){const v=doc.data();if(v)sinais[doc.id]=v}}catch(e){}
+}
+/* ---------- Componentes interativos: o fragmento traz só dados inertes; aqui eles ganham vida ---------- */
+const NS='http://www.w3.org/2000/svg';
+const PYODIDE_BASES=[window.PYODIDE_BASE,'https://cdn.jsdelivr.net/pyodide/v0.29.5/full/','https://cdn.jsdelivr.net/npm/pyodide@0.29.5/'].filter(Boolean);
+const lerJSON=(el,sel)=>{const s=el.querySelector(sel);if(!s)return null;try{return JSON.parse(s.textContent)}catch(e){return null}};
+const HARNESS_PY=`
+import json as _j, copy as _c, time as _t, io as _io, contextlib as _cl
+def __rodar(_nome, _casos):
+    _f = globals().get(_nome)
+    if not callable(_f):
+        return _j.dumps({"erro": "Defina a função " + _nome + "."})
+    _out = []
+    for _caso in _j.loads(_casos):
+        _buf = _io.StringIO(); _t0 = _t.perf_counter()
+        try:
+            with _cl.redirect_stdout(_buf):
+                _r = _f(*_c.deepcopy(_caso["args"]))
+            _n = _j.loads(_j.dumps(_r, default=list))
+            _e = _caso["esperado"]; _tol = _caso.get("tol")
+            _ok = abs(_n - _e) <= _tol if _tol is not None and isinstance(_n, (int, float)) else _n == _e
+            _out.append({"ok": bool(_ok), "obtido": repr(_r)[:300], "ms": round((_t.perf_counter() - _t0) * 1000, 1), "print": _buf.getvalue()[:500]})
+        except Exception as _x:
+            _out.append({"ok": False, "erro": type(_x).__name__ + ": " + str(_x)[:300], "print": _buf.getvalue()[:500]})
+    return _j.dumps({"resultados": _out})
+`;
+const WORKER_PY=`let py=null,carregando=null;
+async function carregar(bases){let ult=null;for(const b of bases){try{importScripts(b+'pyodide.js');py=await loadPyodide({indexURL:b});return}catch(e){ult=e}}throw ult||new Error('Pyodide indisponível')}
+self.onmessage=async(ev)=>{const m=ev.data;
+ try{if(!py){carregando=carregando||carregar(m.bases);await carregando;self.postMessage({tipo:'pronto'})}
+  const ns=py.globals.get('dict')();py.runPython(m.harness,{globals:ns});py.runPython(m.codigo,{globals:ns});
+  const r=ns.get('__rodar')(m.func,JSON.stringify(m.casos));ns.destroy();self.postMessage({tipo:'fim',id:m.id,dados:r})}
+ catch(e){self.postMessage({tipo:'erro',id:m.id,msg:String(e&&e.message||e).trim().split('\\n').slice(-6).join('\\n')})}};`;
+const WORKER_JS=`self.onmessage=(ev)=>{const m=ev.data;const logs=[];const console={log:(...a)=>logs.push(a.map(x=>typeof x==='string'?x:JSON.stringify(x)).join(' '))};
+ let f;try{f=(new Function('console',m.codigo+'\\n;return (typeof '+m.func+'==="function")?'+m.func+':undefined;'))(console)}catch(e){self.postMessage({tipo:'erro',id:m.id,msg:String(e)});return}
+ if(typeof f!=='function'){self.postMessage({tipo:'fim',id:m.id,dados:JSON.stringify({erro:'Defina a função '+m.func+'.'})});return}
+ const out=[];for(const c of m.casos){logs.length=0;const t0=performance.now();try{const r=f(...structuredClone(c.args));const ok=JSON.stringify(r)===JSON.stringify(c.esperado)||(c.tol!=null&&Math.abs(r-c.esperado)<=c.tol);out.push({ok,obtido:String(JSON.stringify(r)).slice(0,300),ms:Math.round((performance.now()-t0)*10)/10,print:logs.join('\\n').slice(0,500)})}catch(e){out.push({ok:false,erro:String(e).slice(0,300)})}}
+ self.postMessage({tipo:'fim',id:m.id,dados:JSON.stringify({resultados:out})})};`;
+const executores={};
+function executor(lang){
+  if(executores[lang])return executores[lang];
+  const w=new Worker(URL.createObjectURL(new Blob([lang==='python'?WORKER_PY:WORKER_JS],{type:'text/javascript'})));
+  const ex={w,pronto:lang!=='python',pend:new Map(),onpronto:null};
+  w.onmessage=ev=>{const m=ev.data;if(m.tipo==='pronto'){ex.pronto=true;ex.onpronto?.();return}const p=ex.pend.get(m.id);if(p){ex.pend.delete(m.id);p(m)}};
+  w.onerror=()=>{for(const p of ex.pend.values())p({tipo:'erro',msg:'O executor não conseguiu iniciar nesta visualização.'});ex.pend.clear();w.terminate();delete executores[lang]};
+  return executores[lang]=ex;
+}
+function rodar(lang,codigo,func,casos,status){
+  return new Promise(res=>{
+    if(!/^[A-Za-z_]\w*$/.test(func||''))return res({tipo:'erro',msg:'Desafio sem nome de função válido.'});
+    let ex;try{ex=executor(lang)}catch(e){return res({tipo:'erro',msg:'Não foi possível rodar código nesta visualização.'})}
+    const id=Math.random().toString(36).slice(2);let timer=null;
+    const matar=msg=>{ex.pend.delete(id);ex.w.terminate();delete executores[lang];res({tipo:'erro',msg})};
+    const armar=()=>{status('Rodando…');timer=setTimeout(()=>matar('Tempo esgotado (8 s). Algum laço infinito ou solução lenta demais?'),8000)};
+    ex.pend.set(id,m=>{clearTimeout(timer);res(m)});
+    if(ex.pronto)armar();
+    else{status('Carregando o Python no navegador (só na primeira vez, alguns segundos)…');const t=setTimeout(()=>matar('Não consegui carregar o Python agora. Verifique a conexão e tente de novo.'),60000);ex.onpronto=()=>{clearTimeout(t);armar()}}
+    ex.w.postMessage({id,bases:PYODIDE_BASES,harness:HARNESS_PY,codigo,func,casos});
+  });
+}
+const mostra=v=>{const s=JSON.stringify(v);return s.length>90?s.slice(0,87)+'…':s};
+function montarRunner(el,edId,n){
+  const dados=lerJSON(el,'script.runner-dados');if(!dados)return;
+  const lang=el.dataset.lang==='javascript'?'javascript':'python',func=el.dataset.func;
+  const ini=el.querySelector('pre.runner-inicial');const inicial=ini?ini.textContent.replace(/\n?Copiar$/,''):'';if(ini)ini.remove();
+  const chave=`compilado:codigo:${edId}:${n}`;
+  el.insertAdjacentHTML('beforeend',`<div class="runner-topo"><strong>Experimente aqui</strong><span class="chip-lang">${lang==='python'?'Python':'JavaScript'}</span></div>
+  <label class="rot" for="ed-${edId}-${n}">Seu código</label>
+  <textarea class="editor" id="ed-${edId}-${n}" spellcheck="false" autocapitalize="off" autocomplete="off" rows="10"></textarea>
+  <div class="runner-botoes"><button type="button" data-a="ex">Rodar exemplos</button><button type="button" data-a="tudo" class="forte">Enviar: todos os testes</button><button type="button" data-a="reset">Restaurar código inicial</button></div>
+  <p class="runner-status" aria-live="polite"></p><ol class="runner-res"></ol>`);
+  const ta=el.querySelector('textarea'),st=el.querySelector('.runner-status'),lista=el.querySelector('.runner-res');
+  let extras=[],faltou=false;const arq=el.dataset.testes;
+  const prontos=arq&&/^edicoes\/\d{4}-\d{2}\/[\w-]+\.json$/.test(arq)?fetch(arq,{cache:'no-cache'}).then(r=>r.ok?r.json():Promise.reject()).then(j=>{extras=Array.isArray(j?.ocultos)?j.ocultos:[]}).catch(()=>{faltou=true}):Promise.resolve();
+  ta.value=store.get(chave)??inicial;
+  const ajusta=()=>{ta.rows=Math.min(28,Math.max(8,ta.value.split('\n').length+1))};ajusta();
+  let tSalva;ta.addEventListener('input',()=>{ajusta();clearTimeout(tSalva);tSalva=setTimeout(()=>store.set(chave,ta.value),400)});
+  ta.addEventListener('keydown',e=>{if(e.key==='Tab'&&!e.shiftKey){e.preventDefault();const s=ta.selectionStart;ta.setRangeText('    ',s,ta.selectionEnd,'end');ta.dispatchEvent(new Event('input'))}
+    if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();el.querySelector('[data-a=ex]').click()}});
+  el.addEventListener('click',async ev=>{const a=ev.target.closest('button')?.dataset.a;if(!a)return;
+    if(a==='reset'){ta.value=inicial;store.set(chave,null);ajusta();lista.innerHTML='';st.textContent='Código inicial restaurado.';return}
+    if(a==='tudo')await prontos;
+    const ex=(dados.exemplos||[]).map(c=>({...c,_vis:true})),oc=(dados.ocultos||[]).concat(extras).map(c=>({...c,_vis:false}));
+    const casos=a==='tudo'?ex.concat(oc):ex;if(!casos.length){st.textContent='Este desafio não tem testes.';return}
+    el.querySelectorAll('.runner-botoes button').forEach(b=>b.disabled=true);lista.innerHTML='';
+    const r=await rodar(lang,ta.value,func,casos.map(({args,esperado,tol})=>({args,esperado,tol})),m=>st.textContent=m);
+    el.querySelectorAll('.runner-botoes button').forEach(b=>b.disabled=false);
+    if(r.tipo==='erro'){st.textContent='Erro: '+r.msg;return}
+    let d;try{d=JSON.parse(r.dados)}catch(e){st.textContent='Resposta inesperada do executor.';return}
+    if(d.erro){st.textContent=d.erro;return}
+    const ok=d.resultados.filter(x=>x.ok).length;
+    lista.innerHTML=d.resultados.map((x,i)=>{const c=casos[i];
+      const desc=c._vis?`entrada ${esc(mostra(c.args))} · esperado ${esc(mostra(c.esperado))}`:`teste oculto ${i-ex.length+1}`;
+      const det=x.erro?`<span class="err">${esc(x.erro)}</span>`:(x.ok?`${esc(x.ms)} ms`:(c._vis?`obtido ${esc(x.obtido)}`:'resposta diferente da esperada'));
+      return `<li class="${x.ok?'passou':'falhou'}"><span class="marca">${x.ok?'✓':'✗'}</span><span>${desc}<br><small>${det}</small>${x.print?`<pre class="saida">${esc(x.print)}</pre>`:''}</span></li>`}).join('');
+    st.textContent=(ok===casos.length?(a==='tudo'?`Todos os ${casos.length} testes passaram. Resolvido!`:`Os ${casos.length} exemplos passaram. Agora tente “Enviar”.`):`${ok} de ${casos.length} testes passaram.`)+(a==='tudo'&&faltou?' (Os testes maiores não carregaram agora.)':'');
+    if(a==='tudo'&&ok===casos.length){const k=`${edId}__desafio`;gravarSinal(k,{...(sinais[k]||{}),edicao:edId,sec_id:'desafio',secao:'Desafio resolvido',resolvido:true,ts:new Date().toISOString()})}
+  });
+}
+function montarQuiz(el,edId){
+  const d=lerJSON(el,'script.quiz-dados');if(!d||!Array.isArray(d.perguntas))return;
+  const k=`${edId}__quiz`;let acertos=0,resp=0;const total=d.perguntas.length;
+  el.insertAdjacentHTML('beforeend',`<p class="quiz-titulo">${esc(d.titulo||'Teste rápido')}</p>`+d.perguntas.map((q,i)=>`<div class="questao" data-i="${i}">
+    <p class="q-enun"><span class="q-num">${i+1}</span>${esc(q.p)}${q.revisao?' <span class="chip-rev">revisão</span>':''}</p>
+    <div class="q-ops">${(q.opcoes||[]).map((o,j)=>`<button type="button" data-j="${j}">${esc(o)}</button>`).join('')}</div>
+    <p class="q-exp" hidden></p></div>`).join('')+`<p class="quiz-placar" aria-live="polite"></p>`);
+  el.addEventListener('click',ev=>{const b=ev.target.closest('.q-ops button');if(!b)return;const qd=b.closest('.questao');if(qd.dataset.feita)return;
+    const q=d.perguntas[+qd.dataset.i],j=+b.dataset.j,certo=j===q.certa;qd.dataset.feita='1';resp++;if(certo)acertos++;
+    qd.querySelectorAll('button').forEach((x,i)=>{x.disabled=true;if(i===q.certa)x.classList.add('certa');else if(i===j)x.classList.add('errada')});
+    const e=qd.querySelector('.q-exp');e.hidden=false;e.textContent=(certo?'Isso. ':'Não exatamente. ')+(q.explica||'');
+    if(resp===total){el.querySelector('.quiz-placar').textContent=`Você acertou ${acertos} de ${total}.`;gravarSinal(k,{edicao:edId,sec_id:'quiz',secao:'Quiz',acertos,total,ts:new Date().toISOString()})}});
+}
+function escala(min,max,n){if(min===max){min-=1;max+=1}const passo0=(max-min)/n,mag=10**Math.floor(Math.log10(passo0)),r=passo0/mag,passo=(r>5?10:r>2?5:r>1?2:1)*mag;
+  const ini=Math.floor(min/passo)*passo,fim=Math.ceil(max/passo)*passo,t=[];for(let v=ini;v<=fim+passo/2;v+=passo)t.push(+v.toFixed(10));return{ini,fim,t}}
+const fmtN=(v,u='')=>(Math.abs(v)>=1e4?v.toLocaleString('pt-BR',{maximumFractionDigits:0}):v.toLocaleString('pt-BR',{maximumFractionDigits:2}))+(u||'');
+function montarGrafico(fig){
+  const d=lerJSON(fig,'script.grafico-dados');if(!d||!Array.isArray(d.series)||!d.series.length)return;
+  const cores=['var(--c1)','var(--c2)','var(--c3)','var(--c4)'],u=d.y?.unidade||'';
+  const area=document.createElement('div');area.className='grafico-area';
+  if(d.titulo)area.insertAdjacentHTML('beforeend',`<p class="grafico-titulo">${esc(d.titulo)}</p>`);
+  if(d.series.length>1)area.insertAdjacentHTML('beforeend',`<div class="legenda">${d.series.map((s,i)=>`<span><i style="background:${cores[i%4]}"></i>${esc(s.nome)}</span>`).join('')}</div>`);
+  let linhasTab='';
+  if(d.tipo==='barras'){
+    const cats=d.categorias||[],max=Math.max(...d.series.flatMap(s=>s.valores||[]).map(Math.abs),1e-9);
+    area.insertAdjacentHTML('beforeend',`<div class="barras">${cats.map((c,i)=>`<div class="barra-grupo"><span class="barra-rot">${esc(c)}</span>${d.series.map((s,k)=>{const v=(s.valores||[])[i];return v==null?'':`<div class="barra-linha" title="${esc(s.nome)}: ${esc(fmtN(v,u))}"><span class="barra-trilho"><span class="barra" style="width:${Math.max(0.5,Math.abs(v)/max*100)}%;background:${cores[k%4]}"></span></span><span class="barra-val">${esc(fmtN(v,u))}</span></div>`}).join('')}</div>`).join('')}</div>`);
+    linhasTab=`<tr><th>${esc(d.x?.rotulo||'')}</th>${d.series.map(s=>`<th class="n">${esc(s.nome)}</th>`).join('')}</tr>`+cats.map((c,i)=>`<tr><td>${esc(c)}</td>${d.series.map(s=>`<td class="n">${esc(fmtN((s.valores||[])[i]??NaN,u))}</td>`).join('')}</tr>`).join('');
+  }else{
+    const box=document.createElement('div');box.className='fig grafico-fig';const svg=document.createElementNS(NS,'svg');const tip=document.createElement('div');tip.className='tip';tip.hidden=true;box.append(svg,tip);area.append(box);
+    const pts=d.series.flatMap(s=>s.pontos||[]);const cat=pts.some(p=>typeof p[0]==='string');
+    const cats=cat?[...new Set(pts.map(p=>p[0]))]:null;const xv=p=>cat?cats.indexOf(p[0]):+p[0];
+    let ymin=Math.min(...pts.map(p=>+p[1])),ymax=Math.max(...pts.map(p=>+p[1]));if(d.y?.zero!==false&&ymin>0)ymin=0;
+    const draw=()=>{const W=box.clientWidth,H=box.clientHeight;if(!W)return;const estreito=W<520;
+      const m={l:estreito?40:52,r:(!estreito&&d.tipo==='linha'&&d.series.length<=4)?120:18,t:d.y?.rotulo?30:14,b:estreito?44:40};
+      const xs=cat?{ini:0,fim:Math.max(1,cats.length-1)}:escala(Math.min(...pts.map(xv)),Math.max(...pts.map(xv)),estreito?3:5);
+      const ys=escala(ymin,ymax,estreito?3:5);
+      const X=v=>m.l+(v-xs.ini)/(xs.fim-xs.ini||1)*(W-m.l-m.r),Y=v=>H-m.b-(v-ys.ini)/(ys.fim-ys.ini||1)*(H-m.t-m.b);
+      let s=ys.t.map(v=>`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" class="g-grade"/><text x="${m.l-8}" y="${Y(v)+4}" class="g-tick" text-anchor="end">${esc(fmtN(v))}</text>`).join('');
+      const xt=cat?cats.map((c,i)=>i).filter((i,_,a)=>a.length<=(estreito?4:8)||i%Math.ceil(a.length/(estreito?4:8))===0):xs.t;
+      s+=xt.map(v=>`<text x="${X(v)}" y="${H-m.b+18}" class="g-tick" text-anchor="middle">${esc(cat?String(cats[v]).slice(0,estreito?8:14):fmtN(v))}</text>`).join('');
+      if(d.x?.rotulo)s+=`<text x="${(m.l+W-m.r)/2}" y="${H-6}" class="g-eixo" text-anchor="middle">${esc(d.x.rotulo)}</text>`;
+      if(d.y?.rotulo)s+=`<text x="${m.l-8}" y="12" class="g-eixo">${esc(d.y.rotulo)}${u?' ('+esc(u.trim())+')':''}</text>`;
+      const fim=[];
+      d.series.forEach((se,k)=>{const P=(se.pontos||[]).map(p=>[X(xv(p)),Y(+p[1]),p]).sort((a,b)=>a[0]-b[0]);const cor=cores[k%4];
+        if(d.tipo==='linha'){s+=`<path d="${P.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join('')}" fill="none" stroke="${cor}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+          if(P.length<=24)s+=P.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="${cor}" class="g-anel"/>`).join('');if(P.length)fim.push({y:P[P.length-1][1],x:P[P.length-1][0],nome:se.nome,cor})}
+        else s+=P.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="5.5" fill="${cor}" class="g-anel" fill-opacity=".85"/>`).join('')});
+      if(m.r>100){fim.sort((a,b)=>a.y-b.y);for(let i=1;i<fim.length;i++)if(fim[i].y-fim[i-1].y<16)fim[i].y=fim[i-1].y+16;s+=fim.map(f=>`<text x="${f.x+8}" y="${f.y+4}" class="g-rot">${esc(String(f.nome).slice(0,16))}</text>`).join('')}
+      s+=`<line class="g-mira" x1="0" x2="0" y1="${m.t}" y2="${H-m.b}" visibility="hidden"/>`;
+      svg.innerHTML=s;svg._g={X,Y,m,W,H};};
+    const ro=new ResizeObserver(draw);ro.observe(box);
+    const ocultar=()=>{tip.hidden=true;svg.querySelector('.g-mira')?.setAttribute('visibility','hidden')};
+    svg.addEventListener('pointerleave',ocultar);
+    svg.addEventListener('pointermove',ev=>{const g=svg._g;if(!g)return;const r=svg.getBoundingClientRect(),px=ev.clientX-r.left,py=ev.clientY-r.top;let linhas=[],ax=null,ay=py;
+      if(d.tipo==='linha'){let melhor=null;for(const p of pts){const x=g.X(xv(p));if(melhor===null||Math.abs(x-px)<Math.abs(melhor-px))melhor=x}
+        if(melhor===null||Math.abs(melhor-px)>40)return ocultar();ax=melhor;
+        const xlab=pts.find(p=>Math.abs(g.X(xv(p))-melhor)<.5)?.[0];linhas.push(String(xlab));
+        d.series.forEach(se=>{const p=(se.pontos||[]).find(p=>Math.abs(g.X(xv(p))-melhor)<.5);if(p)linhas.push(`${se.nome}: ${fmtN(+p[1],u)}`)});
+        const mira=svg.querySelector('.g-mira');mira.setAttribute('x1',ax);mira.setAttribute('x2',ax);mira.setAttribute('visibility','visible')}
+      else{let best=null,bd=900;d.series.forEach(se=>(se.pontos||[]).forEach(p=>{const dx=g.X(xv(p))-px,dy=g.Y(+p[1])-py,dd=dx*dx+dy*dy;if(dd<bd){bd=dd;best={p,se}}}));
+        if(!best)return ocultar();ax=g.X(xv(best.p));ay=g.Y(+best.p[1]);linhas=[best.p[2]?String(best.p[2]):best.se.nome,`${d.x?.rotulo||'x'}: ${fmtN(+best.p[0])}`,`${d.y?.rotulo||'y'}: ${fmtN(+best.p[1],u)}`]}
+      tip.replaceChildren(...linhas.map((t,i)=>{const e=document.createElement(i?'span':'strong');e.textContent=t;return e}));tip.hidden=false;
+      const tw=tip.offsetWidth;tip.style.left=Math.min(Math.max(4,ax+12),g.W-tw-4)+'px';tip.style.top=Math.max(4,ay-tip.offsetHeight-10)+'px'});
+    linhasTab=`<tr><th>Série</th><th>${esc(d.x?.rotulo||'x')}</th><th class="n">${esc(d.y?.rotulo||'y')}</th></tr>`+d.series.flatMap(se=>(se.pontos||[]).map(p=>`<tr><td>${esc(p[2]||se.nome)}</td><td>${esc(p[0])}</td><td class="n">${esc(fmtN(+p[1],u))}</td></tr>`)).join('');
+  }
+  area.insertAdjacentHTML('beforeend',`<details class="ver-dados"><summary>Ver os dados</summary><div class="scroll"><table class="dados">${linhasTab}</table></div></details>`);
+  fig.insertBefore(area,fig.querySelector('figcaption'));
+}
+const NOMES_PESO={leve:'leitura leve',medio:'leitura média',denso:'leitura densa'};
+const barrasPeso=p=>{const n=p==='leve'?1:p==='denso'?3:p==='medio'?2:0;return n?`<span class="barras-peso" aria-hidden="true">${[1,2,3].map(i=>`<i class="${i<=n?'on':''}"></i>`).join('')}</span>`:''};
+const MERMAID_SRC=window.MERMAID_SRC||'https://cdn.jsdelivr.net/npm/mermaid@12.2.0/dist/mermaid.min.js';
+let mermaidP=null;
+const escuro=()=>{const t=document.documentElement.dataset.theme;return t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)};
+function carregarMermaid(){if(!mermaidP)mermaidP=new Promise((ok,erro)=>{const s=document.createElement('script');s.src=MERMAID_SRC;s.onload=()=>ok(window.mermaid);s.onerror=erro;document.head.append(s)});return mermaidP}
+async function desenhar(pre){
+  try{const m=await carregarMermaid();m.initialize({startOnLoad:false,securityLevel:'strict',theme:escuro()?'dark':'neutral',fontFamily:'Inter, system-ui, sans-serif'});
+    const {svg}=await m.render('mmd-'+Math.random().toString(36).slice(2),pre.textContent);
+    const div=document.createElement('div');div.className='diagrama-svg';div.setAttribute('role','img');div.setAttribute('aria-label',pre.closest('figure')?.querySelector('figcaption')?.textContent||'Diagrama');div.innerHTML=svg;pre.replaceWith(div)}
+  catch(e){pre.title='Não foi possível desenhar o diagrama; este é o texto que o descreve.'}
+}
+const obsDiag=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){obsDiag.unobserve(e.target);desenhar(e.target)}},{rootMargin:'500px'});
+function montarPassos(el){
+  const qs=[...el.querySelectorAll(':scope>.quadro')];if(qs.length<2)return;let i=0;
+  const bar=document.createElement('div');bar.className='passos-nav';
+  bar.innerHTML='<button type="button" data-d="-1">← Anterior</button><span aria-live="polite"></span><button type="button" data-d="1">Próximo →</button>';
+  const mostra=()=>{qs.forEach((q,k)=>q.hidden=k!==i);bar.querySelector('span').textContent=`Passo ${i+1} de ${qs.length}`;bar.querySelector('[data-d="-1"]').disabled=i===0;bar.querySelector('[data-d="1"]').disabled=i===qs.length-1};
+  const vai=d=>{i=Math.max(0,Math.min(qs.length-1,i+d));mostra()};
+  bar.addEventListener('click',e=>{const d=+(e.target.closest('button')?.dataset.d||0);if(d)vai(d)});
+  el.tabIndex=0;el.addEventListener('keydown',e=>{if(e.key==='ArrowRight')vai(1);if(e.key==='ArrowLeft')vai(-1)});
+  el.append(bar);mostra();
+}
+function recolherFontes(){
+  for(const p of view.querySelectorAll('section.sec p.fontes')){const n=p.querySelectorAll('a').length;if(!n)continue;
+    const d=document.createElement('details');d.className='fontes-det';d.innerHTML=`<summary>Fontes (${n})</summary>`;p.replaceWith(d);d.append(p)}
+}
+function montarComponentes(id){
+  view.querySelectorAll('pre.mermaid-src').forEach(pre=>obsDiag.observe(pre));
+  view.querySelectorAll('.passo-a-passo').forEach(montarPassos);
+  view.querySelectorAll('.runner').forEach((el,i)=>montarRunner(el,id,i));
+  view.querySelectorAll('.quiz').forEach(el=>montarQuiz(el,id));
+  view.querySelectorAll('figure.grafico').forEach(montarGrafico);
+  view.querySelectorAll('section.sec').forEach(s=>{const peso=s.dataset.peso;const pal=palavrasDe(s);s.dataset.min=s.querySelector('.runner')?'desafio':Math.max(1,Math.round(pal/210));
+    const r=s.querySelector('.rubrica');if(r&&!r.querySelector('.peso'))r.insertAdjacentHTML('beforeend',`<span class="peso" title="${esc(NOMES_PESO[peso]||'')}">${barrasPeso(peso)}${s.dataset.min==='desafio'?'para resolver':s.dataset.min+' min'}</span>`);
+    if(s.dataset.territorio&&r&&!s.querySelector('.trilha')){const n=+s.dataset.degrau||0,tot=+s.dataset.degraus||0;
+      const passos=tot>0?`<span class="passos" aria-hidden="true">${Array.from({length:tot},(_,i)=>`<i class="${i+1<n?'feito':i+1===n?'agora':''}"></i>`).join('')}</span>`:'';
+      const nome=s.dataset.territorioNome?`Trilha de ${esc(s.dataset.territorioNome)}`:'Território novo';
+      r.insertAdjacentHTML('afterend',`<p class="trilha">${passos}<span>${nome}${tot>0&&n>0?`, degrau ${n} de ${tot}`:''}${s.dataset.degrauNome?`: ${esc(s.dataset.degrauNome)}`:''}</span></p>`)}});
+}
+
+function enriquecer(id){
+  montarComponentes(id);
+  recolherFontes();
+  for(const pre of view.querySelectorAll('pre:not(.saida):not(.mermaid-src)')){const b=document.createElement('button');b.className='copiar';b.type='button';b.textContent='Copiar';
+    b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(pre.querySelector('code')?.innerText||pre.innerText);b.textContent='Copiado'}catch(e){b.textContent='Selecione e copie'}setTimeout(()=>b.textContent='Copiar',1600)});pre.append(b)}
+  for(const a of view.querySelectorAll('a[href^="http"]')){a.target='_blank';a.rel='noopener'}
+  const secs=[...view.querySelectorAll('section.sec')];
+  for(const s of secs)s.append(controles(id,s,secs));
+  lidaCb=s=>s.querySelector(':scope>.retorno')?._marcar?.();
+  view.append(fimDaEdicao(id));
+  view.append(caixaPedido(id));
+  sumario(id,secs);
+}
+const entrou=new WeakMap();
+const obsEntrada=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting&&!entrou.has(e.target))entrou.set(e.target,Date.now())},{threshold:0.05});
+let lidaCb=null;
+const obsFim=new IntersectionObserver(es=>{for(const e of es){if(!e.isIntersecting)continue;const s=e.target.closest('section.sec');const t0=entrou.get(s);if(!s||!t0)continue;
+  const min=parseFloat(s.dataset.min)||3,precisa=Math.min(90,Math.max(12,min*60*0.3))*1000;if(Date.now()-t0>=precisa&&lidaCb)lidaCb(s)}},{threshold:1});
+function controles(id,s,secs){
+  const k=`${id}__${s.id}`;
+  const base=()=>sinais[k]||{edicao:id,sec_id:s.id,secao:s.dataset.secao||'',titulo:s.querySelector('h2')?.textContent||'',lida:false,voto:null,nota:''};
+  const box=document.createElement('div');box.className='retorno';
+  box.innerHTML=`<button type="button" data-a="lida"></button><button type="button" data-a="mais">Mais disso</button><button type="button" data-a="menos">Menos disso</button><button type="button" data-a="nota">Comentar</button>
+  <div class="nota-box" hidden><label class="rot" for="n-${esc(s.id)}">Comentário para a redação</label><textarea id="n-${esc(s.id)}" rows="2" placeholder="O que faltou, o que sobrou, o que você quer ver a seguir"></textarea><button type="button" data-a="salvar">Salvar comentário</button><span class="ok-msg" aria-live="polite"></span></div>`;
+  const pinta=()=>{const v=base();const bl=box.querySelector('[data-a=lida]');
+    bl.textContent=v.lida?'Lida ✓':'Marcar lida';bl.setAttribute('aria-pressed',!!v.lida);
+    box.querySelector('[data-a=mais]').setAttribute('aria-pressed',v.voto==='mais');
+    box.querySelector('[data-a=menos]').setAttribute('aria-pressed',v.voto==='menos');
+    box.querySelector('textarea').value=v.nota||''};
+  box.addEventListener('click',ev=>{const a=ev.target.closest('button')?.dataset.a;if(!a)return;const v={...base(),ts:new Date().toISOString()};
+    if(a==='lida'){v.lida=!v.lida;gravarSinal(k,v);sumario(id,secs)}
+    else if(a==='mais'||a==='menos'){v.voto=v.voto===a?null:a;gravarSinal(k,v)}
+    else if(a==='nota'){const nb=box.querySelector('.nota-box');nb.hidden=!nb.hidden;if(!nb.hidden)nb.querySelector('textarea').focus();return}
+    else if(a==='salvar'){v.nota=box.querySelector('textarea').value.trim().slice(0,1000);gravarSinal(k,v);box.querySelector('.ok-msg').textContent='Salvo'}
+    pinta()});
+  pinta();obsEntrada.observe(s);obsFim.observe(box);
+  box._marcar=()=>{const v=base();if(v.lida)return;gravarSinal(k,{...v,lida:true,auto:true,ts:new Date().toISOString()});pinta();sumario(id,secs)};
+  return box;
+}
+function fimDaEdicao(id){
+  const i=eds.findIndex(e=>e.id===id),ant=eds[i+1],prox=eds[i-1],el=document.createElement('nav');
+  el.className='fim-ed';el.setAttribute('aria-label','Outras edições');
+  const card=(e,rot)=>`<a href="#e-${esc(e.id)}"><span>${rot} · ${esc(curta(e.id))}</span><strong>${esc(e.titulo)}</strong></a>`;
+  el.innerHTML=`<p class="rubrica">Fim da edição</p><div class="fim-links">${ant?card(ant,'Edição anterior'):''}${prox?card(prox,'Edição seguinte'):''}<a href="#arquivo"><span>Todas as edições</span><strong>Arquivo e busca</strong></a></div>`;
+  return el;
+}
+const barra=document.createElement('div');barra.className='progresso';barra.setAttribute('aria-hidden','true');document.body.append(barra);
+let pedidoQuadro=false;
+window.addEventListener('scroll',()=>{if(pedidoQuadro)return;pedidoQuadro=true;requestAnimationFrame(()=>{pedidoQuadro=false;
+  const r=view.getBoundingClientRect(),total=r.height-innerHeight,ativo=!!view.querySelector('section.sec');
+  barra.style.transform=`scaleX(${ativo&&total>0?Math.min(1,Math.max(0,-r.top/total)):0})`})},{passive:true});
+function caixaPedido(id){
+  const el=document.createElement('section');el.className='pedido';el.id='pedido-pauta';
+  el.innerHTML=`<p class="rubrica">Para a redação</p><h2>Peça uma pauta</h2><p>Quer entender algo, ver uma tecnologia comparada ou um problema resolvido? Escreva aqui. Pedidos entram na fila das próximas edições.</p>
+  <label class="rot" for="pedido-txt">Seu pedido</label><textarea id="pedido-txt" rows="3" maxlength="1000" placeholder="Ex.: como funciona o garbage collector do V8; quando usar Platform Events em vez de CDC"></textarea>
+  <div class="linha"><button type="button" id="pedido-btn">Enviar pedido</button><span class="ok-msg" id="pedido-msg" aria-live="polite"></span></div><ul class="pedidos" id="pedidos-lista"></ul>`;
+  const msg=el.querySelector('#pedido-msg'),lista=el.querySelector('#pedidos-lista');
+  const listar=async()=>{const d=await Promise.race([dbPronto,new Promise(r=>setTimeout(()=>r(null),2500))]);
+    if(!d){msg.textContent='Pedidos indisponíveis nesta visualização; peça direto numa conversa com o Claude.';el.querySelector('#pedido-btn').disabled=true;return}
+    try{const snap=await d.collection('pedidos').orderBy('ts','desc').limit(8).get();
+      lista.innerHTML=snap.docs.map(x=>{const v=x.data()||{};const st=v.status==='atendido'&&/^\d{4}-\d{2}-\d{2}$/.test(v.edicao||'')?`atendido em <a href="#e-${esc(v.edicao)}">${esc(curta(v.edicao))}</a>`:v.status==='descartado'?'descartado':'na fila';
+        return `<li><span>${esc(v.texto)}</span><em>${st}</em>${v.resposta?`<small>${esc(v.resposta)}</small>`:''}</li>`}).join('')}catch(e){}};
+  el.querySelector('#pedido-btn').addEventListener('click',async()=>{const t=el.querySelector('#pedido-txt').value.trim();if(!t)return;
+    const d=await dbPronto;if(!d)return;msg.textContent='Enviando…';
+    try{await d.collection('pedidos').add({texto:t.slice(0,1000),ts:new Date().toISOString(),status:'aberto',origem:id});el.querySelector('#pedido-txt').value='';msg.textContent='Pedido registrado';listar()}
+    catch(e){msg.textContent='Não consegui registrar agora; tente de novo mais tarde.'}});
+  listar();return el;
+}
+function sumario(id,secs){
+  if(!secs.length){sum.hidden=true;wrap.classList.remove('com-sum');return}
+  sum.hidden=false;wrap.classList.add('com-sum');
+  let lidas=0;
+  sumlist.innerHTML=secs.map(s=>{const l=!!sinais[`${id}__${s.id}`]?.lida;if(l)lidas++;
+    const t=s.dataset.secao||s.querySelector('h2')?.textContent||s.id;
+    return `<li class="${l?'lida':''}"><a href="#${esc(s.id)}" data-alvo="${esc(s.id)}"><span class="ok">${l?'✓':''}</span><span>${esc(t)}</span><span class="sum-min" title="${esc(NOMES_PESO[s.dataset.peso]||'')}">${barrasPeso(s.dataset.peso)} ${s.dataset.min==='desafio'?'':esc(s.dataset.min||'')+'′'}</span></a></li>`}).join('');
+  prog.textContent=`${lidas} de ${secs.length} seções lidas`;
+  if(matchMedia('(min-width:1040px)').matches)sum.open=true;
+}
+sumlist.addEventListener('click',ev=>{const a=ev.target.closest('a[data-alvo]');if(!a)return;ev.preventDefault();document.getElementById(a.dataset.alvo)?.scrollIntoView({behavior:'smooth',block:'start'})});
+
+function arquivo(){
+  nav('arquivo');botoes(-1);sum.hidden=true;wrap.classList.remove('com-sum');banda.hidden=true;
+  info.textContent=`${eds.length} ${eds.length===1?'edição publicada':'edições publicadas'}`;
+  view.innerHTML=`<div class="arq"><p class="rubrica">Arquivo</p><h1>Todas as edições</h1><input class="busca" id="busca" type="search" placeholder="Buscar por tema, tecnologia ou título" aria-label="Buscar no arquivo"><div id="lista"></div></div>`;
+  const lista=$('#lista'),busca=$('#busca');
+  const pinta=()=>{const q=busca.value.trim().toLowerCase();
+    const f=eds.filter(e=>!q||[e.titulo,e.resumo,...(e.tags||[]),...(e.pauta||[]).flatMap(p=>[p.t,...(p.k||[])])].join(' ').toLowerCase().includes(q));
+    lista.innerHTML=f.length?f.map(e=>{const tags=(e.tags||[]).slice(0,10);
+      return `<article class="item"><time datetime="${esc(e.id)}">${esc(curta(e.id))}<br>${e.piloto?'piloto':'Nº '+esc(e.numero)}</time><div><h2><a href="#e-${esc(e.id)}">${esc(e.titulo)}</a></h2><p>${esc(e.resumo)}</p><div class="tags">${tags.map(t=>`<span>${esc(t)}</span>`).join('')}</div></div></article>`}).join('')
+      :'<p class="vazio">Nada encontrado com esse termo.</p>'};
+  busca.addEventListener('input',pinta);pinta();
+}
+function sobre(){nav('sobre');botoes(-1);sum.hidden=true;wrap.classList.remove('com-sum');banda.hidden=true;info.textContent='Editorial, seções e fontes';view.replaceChildren($('#tpl-sobre').content.cloneNode(true))}
+
+function rota(){
+  const h=location.hash.slice(1);
+  if(h==='arquivo')return arquivo();
+  if(h==='sobre')return sobre();
+  if(h.startsWith('e-'))return abrirEdicao(h.slice(2));
+  if(h&&atual&&document.getElementById(h))return;
+  if(eds.length)abrirEdicao(eds[0].id);
+}
+window.addEventListener('hashchange',rota);
+(async()=>{try{
+  const ms=await (await fetch('meses.json',{cache:'no-cache'})).json();
+  const listas=await Promise.all((Array.isArray(ms)?ms:[]).filter(m=>/^\d{4}-\d{2}$/.test(m)).map(m=>fetch(`edicoes/${m}/indice.json`,{cache:'no-cache'}).then(r=>r.ok?r.json():[]).catch(()=>[])));
+  eds=listas.flat().filter(e=>e&&/^\d{4}-\d{2}-\d{2}$/.test(e.id)).sort((a,b)=>b.id.localeCompare(a.id));
+  if(!eds.length)throw 0;rota();
+}catch(e){view.innerHTML='<p class="vazio">Não consegui carregar o índice de edições.</p>'}})();
+}
+</script>
+</body>
+</html>

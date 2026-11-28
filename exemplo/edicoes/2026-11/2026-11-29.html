@@ -1,0 +1,230 @@
+<article class="ed" data-id="2026-11-29">
+
+<header class="capa">
+  <p class="rubrica">Matéria de capa · mito vs. fato</p>
+  <h1>Seu CRM já é um sistema distribuído</h1>
+  <p class="linha-fina">Quatro mitos de integração que a Computação desmentiu há décadas. Toda vez que o Salesforce conversa com um ERP ou um gateway de pagamento, os problemas que aparecem têm nome, artigo científico e solução conhecida desde os anos 1970 e 1980.</p>
+  <aside class="nota"><strong>Prazo nesta terça, 1º/12:</strong> integrações que fazem login pela SOAP API <code>login()</code> passam a exigir a permissão “Use Any API Auth” no usuário. Há uma release update em Setup para testar antes (<a href="https://developer.salesforce.com/blogs/2026/10/developers-guide-to-the-winter-27-release">guia do Winter ’27</a>).</aside>
+  <figure class="fig-paper">
+    <div class="fp-grade" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr))">
+      <div class="fp-caixa">1 · T1 fecha a oportunidade</div>
+      <div class="fp-caixa">2 · T2 cria o pedido no ERP</div>
+      <div class="fp-caixa ac">3 · T3 cobra o cartão: falhou ✗</div>
+      <div class="fp-caixa ac">4 · C2 cancela o pedido no ERP</div>
+      <div class="fp-caixa ac">5 · C1 reabre a oportunidade</div>
+    </div>
+    <figcaption>Uma saga, na ordem de 1 a 5: cada passo é uma transação própria; se um passo falha, as compensações desfazem os anteriores na ordem inversa. Esquema didático com um exemplo de CRM, baseado no conceito de Garcia-Molina e Salem (1987). <a href="https://www.cs.princeton.edu/research/techreps/598">Ver o relatório original</a></figcaption>
+  </figure>
+</header>
+
+<section class="sec" id="mitos" data-secao="Matéria de capa" data-peso="denso" data-territorio="distribuida-paralela" data-territorio-nome="computação distribuída e paralela" data-degrau="1" data-degraus="8" data-degrau-nome="tempo, ordem e falhas">
+  <p class="rubrica">Matéria de capa</p>
+  <h2>Quatro frases de reunião, quatro ideias que as desmentem</h2>
+  <p>Bancos de dados e sistemas distribuídos resolveram, décadas atrás, problemas que reaparecem toda semana em projetos de integração. Cada mito abaixo é uma frase que você provavelmente já ouviu numa reunião.</p>
+  <ol class="linha-tempo">
+    <li><time>1978</time><b>Lamport</b><span>Tempo lógico e a ordem dos eventos num sistema distribuído.</span></li>
+    <li><time>1987</time><b>Sagas</b><span>Transações longas como sequência de passos com compensação.</span></li>
+    <li><time>2007</time><b>Dynamo</b><span>Disponibilidade primeiro, versões divergentes reconciliadas depois.</span></li>
+  </ol>
+
+  <h3>Mito 1: “se o commit deu certo, o outro sistema também recebeu”</h3>
+  <aside class="glossario"><b>Commit em duas fases (2PC)</b>Protocolo em que um coordenador pergunta a todos os participantes se podem confirmar e só então manda confirmar. Funciona, mas trava recursos enquanto espera e fica bloqueado se o coordenador cair no meio.</aside>
+  <p><strong>Fato:</strong> gravar no seu banco e avisar outro sistema são duas operações diferentes, e uma pode acontecer sem a outra. É o chamado problema da escrita dupla. O padrão <em>Transactional Outbox</em>, documentado por Chris Richardson, resolve assim: a mensagem é gravada numa tabela de saída <em>na mesma transação</em> que altera os dados, e um processo separado (o <em>relay</em>) lê essa tabela e publica no broker. Resultado: a mensagem só sai se o commit acontecer, na ordem em que foi produzida, sem precisar de commit em duas fases (2PC).</p>
+  <p>No Salesforce, a mesma ideia aparece como configuração. Um Platform Event definido com <strong>Publish After Commit</strong> só é publicado depois que a transação termina com sucesso, e não sai se ela falhar. Com <strong>Publish Immediately</strong>, a publicação acontece na hora da chamada e não respeita a fronteira da transação: o assinante pode receber o evento antes de o registro existir no banco.</p>
+
+  <h3>Mito 2: “é só colocar retry que resolve”</h3>
+  <aside class="glossario"><b>Idempotência</b>Uma operação é idempotente quando repeti-la tem o mesmo efeito que executá-la uma vez: “marcar a fatura como paga” é; “somar 10 ao saldo” não é.</aside>
+  <p><strong>Fato:</strong> retry sem idempotência vira duplicidade. O próprio padrão Outbox avisa que o relay pode publicar a mesma mensagem duas vezes (por exemplo, se cair depois de publicar e antes de anotar que publicou), então o consumidor precisa reconhecer mensagens repetidas, guardando os IDs já processados.</p>
+  <p>Em Apex, um trigger de Platform Event pode pedir nova tentativa lançando <code>EventBus.RetryableException</code>. As regras, segundo a documentação: o trigger roda no máximo 10 vezes (a original e mais 9 tentativas); o DML feito antes do retry é desfeito; o lote inteiro é reenviado na ordem do ReplayId, com intervalo crescente; e, depois da última tentativa, o trigger entra em estado de erro e para de processar até ser corrigido e salvo. A recomendação oficial é usar menos de 9 tentativas e ter uma ação alternativa quando elas acabarem, consultando o contador em <code>EventBus.TriggerContext.currentContext().retries</code>.</p>
+
+  <h3>Mito 3: “se der erro no meio, a gente dá rollback em tudo”</h3>
+  <p><strong>Fato:</strong> não existe rollback que atravesse o Salesforce, o ERP e o gateway de pagamento. Em 1987, Hector Garcia-Molina e Kenneth Salem, de Princeton, propuseram as <em>sagas</em>: uma transação longa vira uma sequência de transações curtas (T1, T2, …, Tn), cada uma com uma transação de compensação. O sistema garante que ou todas terminam, ou as compensações são executadas para corrigir a execução parcial (figura da capa). Compensar não é apagar o passado: é uma ação de negócio inversa, como cancelar o pedido que já foi criado.</p>
+
+  <h3>Mito 4: “dá para saber o que veio primeiro olhando o horário”</h3>
+  <p><strong>Fato:</strong> relógios de máquinas diferentes divergem, e a ordem “real” entre eventos de sistemas distintos muitas vezes nem existe. Em 1978, Leslie Lamport mostrou que eventos distribuídos têm apenas uma ordem parcial, dada pela causalidade (quem pôde influenciar quem), e que carimbos lógicos de tempo permitem construir uma ordem total compatível com essa causalidade. O artigo, publicado na <em>Communications of the ACM</em>, recebeu o prêmio de artigo influente do PODC em 2000.</p>
+  <p>Um detalhe importante: o relógio de Lamport ordena eventos sem relógio de parede, mas não diz se dois eventos foram concorrentes. Para detectar que o CRM e o ERP editaram o mesmo cliente sem um saber do outro, é preciso um passo além, os <em>vector clocks</em>, que o Dynamo usa (veja o Paper da semana).</p>
+
+  <div class="acao"><strong>O que fazer com isso:</strong> na próxima integração, faça quatro perguntas. A mensagem sai só depois do commit? O consumidor aguenta receber a mesma mensagem duas vezes? Qual é a compensação de cada passo se o passo seguinte falhar? Quando os dois lados editam o mesmo registro, quem decide o que veio primeiro: um número de versão ou um horário? Se alguma resposta for “não sei”, você achou o próximo bug antes de ele acontecer.</div>
+  <p class="obs">Os exemplos de CRM são nossos; as soluções vêm das fontes citadas.</p>
+  <p class="fontes">Fontes: <a href="https://microservices.io/patterns/data/transactional-outbox.html">Transactional Outbox (microservices.io)</a> · <a href="https://trailhead.salesforce.com/content/learn/modules/platform_events_basics/platform_events_define_publish">Trailhead: Publish After Commit e Publish Immediately</a> · <a href="https://developer.salesforce.com/docs/atlas.en-us.platform_events.meta/platform_events/platform_events_considerations_decoupled_processes.htm">Platform Events: publicação desacoplada</a> · <a href="https://developer.salesforce.com/docs/atlas.en-us.platform_events.meta/platform_events/platform_events_subscribe_apex_refire.htm">EventBus.RetryableException</a> · <a href="https://www.cs.princeton.edu/research/techreps/598">Garcia-Molina e Salem, “Sagas”, Princeton TR-070-87 (SIGMOD 1987)</a> · <a href="https://www.microsoft.com/en-us/research/publication/time-clocks-ordering-events-distributed-system">Lamport, “Time, Clocks, and the Ordering of Events in a Distributed System” (1978)</a></p>
+</section>
+
+<section class="sec" id="sf-pratica" data-secao="Salesforce na prática" data-peso="medio">
+  <p class="rubrica">Salesforce na prática</p>
+  <h2>Por que a mesma query é rápida no sandbox e lenta em produção: seletividade</h2>
+  <p>Continuando o tema de banco de dados: o SOQL não executa a sua consulta do jeito que você escreveu. Um otimizador de consultas avalia os filtros e decide se usa um índice ou se varre a tabela inteira. Num sandbox com poucos registros, qualquer coisa é rápida; em produção, com milhões de linhas, a diferença entre índice e varredura completa aparece.</p>
+  <h3>As regras que a documentação dá</h3>
+  <ul>
+    <li><strong>Filtro seletivo</strong> é o que retorna menos registros que o limite do otimizador. Os exemplos oficiais usam 150.000 registros como limite de um filtro.</li>
+    <li><strong>Com AND</strong>, a condição é seletiva se cada filtro ficar abaixo do dobro do limite (300.000 no exemplo) ou se a interseção dos filtros ficar abaixo do limite.</li>
+    <li><strong>Com OR</strong>, cada filtro precisa ser seletivo sozinho. Um único lado “gordo” do OR derruba o uso de índice.</li>
+    <li><strong>Já vêm indexados</strong>: <code>Id</code>, <code>Name</code>, <code>OwnerId</code>, <code>CreatedDate</code>, <code>SystemModstamp</code>, <code>RecordType</code> e todos os campos de lookup e master-detail.</li>
+    <li><strong>Campo customizado</strong> não é indexado automaticamente; o índice é pedido ao suporte da Salesforce. Alguns campos, como fórmulas não determinísticas, não podem ser indexados.</li>
+  </ul>
+<pre><code>// Ilustrativo. O OR obriga os dois lados a serem seletivos:
+// se Status__c = 'Aberto' bater em 400 mil registros, o índice de OwnerId não salva a query.
+SELECT Id FROM Chamado__c WHERE OwnerId = :usuario OR Status__c = 'Aberto'
+
+// Nenhum truque deixa essa mesma pergunta seletiva: o lado de Status__c precisa ser estreitado,
+// e isso muda a pergunta. Combine com o negócio, por exemplo, "abertos nos últimos 30 dias":
+SELECT Id FROM Chamado__c
+WHERE OwnerId = :usuario
+   OR (Status__c = 'Aberto' AND CreatedDate = LAST_N_DAYS:30)
+// Agora cada lado do OR pode ser seletivo: OwnerId é indexado, e o AND do segundo lado
+// é seletivo se o filtro de data, sozinho, ficar abaixo do limite.</code></pre>
+  <p><strong>Onde isso vira erro, não lentidão:</strong> dentro de um trigger, uma consulta não seletiva contra um objeto com mais de 200.000 registros é interrompida com o erro <code>Non-selective query against large object type</code>. Um trigger que funcionava no sandbox pode começar a falhar em produção quando o objeto cresce.</p>
+  <div class="acao"><strong>O que fazer com isso:</strong> antes de escrever um filtro em um objeto grande, pergunte quantos registros cada condição sozinha retorna. Prefira filtrar por campos que já são indexados, e trate OR como suspeito até provar o contrário.</div>
+  <p class="fontes">Fontes: <a href="https://developer.salesforce.com/docs/platform/salesforce-large-data-volumes-bp/guide/ldv-deployments-infrastructure-salesforce-query-optimizer.html">Salesforce: Large Data Volumes — Query Optimizer</a> · <a href="https://developer.salesforce.com/docs/atlas.en-us.apexcode.meta/apexcode/langCon_apex_SOQL_VLSQ.htm">Apex: Working with Very Large SOQL Queries</a></p>
+</section>
+
+<section class="sec" id="paper" data-secao="Paper da semana" data-peso="denso">
+  <p class="rubrica">Paper da semana · clássico</p>
+  <h2>Dynamo: quando a Amazon escolheu ficar sempre disponível e aceitar dados temporariamente divergentes</h2>
+  <aside class="ficha-paper">
+    <p class="ficha-tipo">Clássico · 2007</p>
+    <h3>Dynamo: Amazon’s Highly Available Key-value Store</h3>
+    <p class="autores">DeCandia, Hastorun, Jampani, Kakulapati, Lakshman, Pilchin, Sivasubramanian, Vosshall e Vogels · SOSP 2007</p>
+    <ul class="ficha-links"><li><a href="https://www.cs.princeton.edu/courses/archive/fall15/cos518/papers/dynamo.pdf">PDF do artigo</a></li><li><a href="https://doi.org/10.1145/1294261.1294281">DOI</a></li></ul>
+    <p class="ficha-meta"><span>Leitura densa</span><span>Se for ler só uma parte: Seção 4 e Tabela 1</span></p>
+  </aside>
+  <p><strong>O problema.</strong> O carrinho de compras da Amazon não podia recusar uma escrita, nem com servidores caindo ou com a rede particionada. Bancos tradicionais preferem consistência: na dúvida, recusam a operação. O Dynamo inverte a prioridade e aceita que réplicas fiquem divergentes por um tempo, resolvendo os conflitos depois, inclusive com ajuda da aplicação.</p>
+  <p><strong>A ideia central, peça por peça.</strong> O artigo resume as técnicas na Tabela 1:</p>
+  <ul>
+    <li><em>Particionamento</em> com <strong>consistent hashing</strong>: os nós ficam num anel e cada chave pertence a um trecho dele. A graça está no que acontece quando entra um nó: ele só assume as chaves de um trecho vizinho, enquanto num hash comum (chave módulo número de nós) mudar o número de nós manda quase todas as chaves para outro lugar.</li>
+    <li><em>Escritas sempre disponíveis</em> com <strong>vector clocks</strong> e reconciliação na leitura: versões concorrentes são detectadas e resolvidas depois.</li>
+    <li><em>Falhas temporárias</em> com <strong>sloppy quorum</strong> e <strong>hinted handoff</strong>: se uma réplica está fora, outra guarda a escrita e devolve depois.</li>
+    <li><em>Falhas permanentes</em> com <strong>árvores de Merkle</strong>, que acham rapidamente onde duas réplicas divergem.</li>
+    <li><em>Quem está vivo</em> com um protocolo de <strong>gossip</strong>, sem registro central.</li>
+  </ul>
+  <figure class="fig-paper">
+    <svg viewBox="140 5 320 330" style="display:block;max-width:380px;margin:0 auto" role="img" aria-label="Anel do Dynamo com sete nós de A a G; a chave K cai no intervalo entre A e B e é guardada nos nós B, C e D">
+<circle cx="300" cy="175" r="125" fill="none" stroke="var(--rule)" stroke-width="3"/>
+<g><title>Intervalo (A, B]: as chaves desta faixa pertencem a B</title><path d="M300.0 50.0 A125 125 0 0 1 397.7 97.1" fill="none" stroke="var(--c1)" stroke-width="7" stroke-linecap="round"/></g>
+<g><title>Chave K</title><circle cx="354.2" cy="62.4" r="9" fill="var(--c1)" stroke="var(--bg)" stroke-width="2"/><text x="369.0" y="37.7" text-anchor="middle" font-size="20" font-weight="700" fill="var(--ink)">K</text></g>
+<g><title>Nó A</title><circle cx="300.0" cy="50.0" r="22" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/><text x="300.0" y="57.0" text-anchor="middle" font-size="20" font-weight="700" fill="var(--ink)">A</text></g>
+<g><title>Nó B: guarda uma réplica de K</title><circle cx="397.7" cy="97.1" r="22" fill="var(--c2)" stroke="var(--ink)" stroke-width="2"/><text x="397.7" y="104.1" text-anchor="middle" font-size="20" font-weight="700" fill="#fff">B</text></g>
+<g><title>Nó C: guarda uma réplica de K</title><circle cx="421.9" cy="202.8" r="22" fill="var(--c2)" stroke="var(--ink)" stroke-width="2"/><text x="421.9" y="209.8" text-anchor="middle" font-size="20" font-weight="700" fill="#fff">C</text></g>
+<g><title>Nó D: guarda uma réplica de K</title><circle cx="354.2" cy="287.6" r="22" fill="var(--c2)" stroke="var(--ink)" stroke-width="2"/><text x="354.2" y="294.6" text-anchor="middle" font-size="20" font-weight="700" fill="#fff">D</text></g>
+<g><title>Nó E</title><circle cx="245.8" cy="287.6" r="22" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/><text x="245.8" y="294.6" text-anchor="middle" font-size="20" font-weight="700" fill="var(--ink)">E</text></g>
+<g><title>Nó F</title><circle cx="178.1" cy="202.8" r="22" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/><text x="178.1" y="209.8" text-anchor="middle" font-size="20" font-weight="700" fill="var(--ink)">F</text></g>
+<g><title>Nó G</title><circle cx="202.3" cy="97.1" r="22" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/><text x="202.3" y="104.1" text-anchor="middle" font-size="20" font-weight="700" fill="var(--ink)">G</text></g>
+<text x="300" y="171" text-anchor="middle" font-size="18" fill="var(--ink)">N = 3</text><text x="300" y="197" text-anchor="middle" font-size="18" fill="var(--mut)">réplicas por chave</text>
+</svg>
+    <figcaption>Redesenho didático da Figura 2 do artigo: no anel, a chave K cai no trecho entre A e B, então B é o responsável e as réplicas vão para os próximos nós, C e D. A configuração mais comum citada no artigo é (N, R, W) = (3, 2, 2): três réplicas, e leituras e escritas precisam da resposta de dois nós. <a href="https://www.cs.princeton.edu/courses/archive/fall15/cos518/papers/dynamo.pdf">Ver o artigo original (Figura 2)</a></figcaption>
+  </figure>
+  <aside class="glossario"><b>Quórum</b>Número mínimo de réplicas que precisam responder para uma leitura ou escrita valer. N é o total de réplicas; R e W, quantas respondem na leitura e na escrita.</aside>
+  <p><strong>Por que (3, 2, 2)?</strong> Se R + W &gt; N, todo grupo de nós que responde a uma leitura cruza com todo grupo que confirmou uma escrita: pelo menos um dos nós lidos viu a última versão. Com 2 + 2 &gt; 3, a conta fecha. O Dynamo relaxa essa garantia quando há falhas (o <em>sloppy quorum</em> aceita nós substitutos), e é aí que entram os vector clocks: eles detectam versões concorrentes para que alguém as reconcilie depois.</p>
+  <div class="numero"><strong>99,9995%</strong><span>das requisições das aplicações tiveram resposta sem timeout, e nenhum dado foi perdido até a publicação, segundo os autores.</span></div>
+  <p><strong>O resultado.</strong> Um detalhe de engenharia mostra como o ajuste fino importa: mover a coordenação das requisições do servidor para o cliente reduziu a latência pela metade nos piores casos.</p>
+  <figure class="grafico"><script type="application/json" class="grafico-dados">{"tipo":"barras","titulo":"Coordenação pelo cliente reduziu a latência pela metade no percentil 99,9","x":{"rotulo":"Operação"},"y":{"rotulo":"Latência no percentil 99,9","unidade":" ms"},"categorias":["Leitura","Escrita"],"series":[{"nome":"Coordenada pelo servidor","valores":[68.9,68.5]},{"nome":"Coordenada pelo cliente","valores":[30.4,30.4]}]}</script><figcaption>Refeito a partir da Tabela 2 de DeCandia et al. (2007), em milissegundos. As médias também caíram, de 3,9 para 1,55 ms na leitura e de 4,02 para 1,9 ms na escrita. Fonte: <a href="https://www.cs.princeton.edu/courses/archive/fall15/cos518/papers/dynamo.pdf">Dynamo, SOSP 2007</a></figcaption></figure>
+  <p><strong>Limitações.</strong> Consistência eventual empurra complexidade para a aplicação, que precisa saber juntar versões conflitantes. Para um carrinho de compras, juntar itens é aceitável; para um saldo bancário, não.</p>
+  <div class="acao"><strong>Por que importa:</strong> as ideias deste artigo (anel de hashing, quóruns ajustáveis, reconciliação de versões) reaparecem em boa parte dos bancos distribuídos de hoje. Entender o Dynamo é ganhar o vocabulário para ler a documentação de qualquer um deles e saber que escolha cada um fez.</div>
+  <p class="fontes">Fonte: <a href="https://www.cs.princeton.edu/courses/archive/fall15/cos518/papers/dynamo.pdf">DeCandia et al., “Dynamo: Amazon’s Highly Available Key-value Store”, SOSP 2007</a></p>
+</section>
+
+<section class="sec" id="pesquisa-br" data-secao="Pesquisa brasileira" data-peso="medio">
+  <p class="rubrica">Pesquisa brasileira · SBBD 2026</p>
+  <h2>Perguntar ao banco em português ainda engana: mais de 70% de acerto num benchmark, 27,5% em dados reais do SUS</h2>
+  <p>Quem já imaginou um agente que responde “quantas oportunidades fechamos em São Paulo este trimestre?” gerando a consulta sozinho deveria ler este artigo do 41º Simpósio Brasileiro de Banco de Dados (SBBD 2026, São Carlos), assinado por 14 pesquisadores de UFMG, UFAM, UFV e da empresa Dadosfera.</p>
+  <p>Os autores montaram um benchmark unificado de <em>text-to-SQL</em> em português, juntando quatro bases públicas de domínios diferentes, e avaliaram seis modelos de linguagem com um protocolo padronizado e duas métricas, entre elas a acurácia de execução, EX (o resultado da consulta gerada bate com o esperado). O contraste é o achado principal: os modelos passam de 70% de EX no Spider, um benchmark clássico, mas o melhor resultado na base do DATASUS chega a só 27,5%. Para os autores, a diferença entre as duas métricas aponta dificuldade de generalização composicional, isto é, de combinar peças conhecidas em consultas novas.</p>
+  <div class="acao"><strong>Por que importa para você:</strong> esquemas de CRM reais são mais parecidos com o DATASUS (nomes de campos crípticos, muitas tabelas, regras de negócio) do que com um benchmark limpo. Avaliar um agente só com exemplos fáceis superestima o que ele vai fazer em produção, e a conclusão dos autores é exatamente essa.</div>
+  <p class="fontes">Fonte: <a href="https://sol.sbc.org.br/index.php/sbbd/article/view/43992">Fonseca et al., “Avaliação Sistemática de Text-to-SQL em Português: Um Benchmark Unificado Multi-Domínio”, SBBD 2026, pp. 495–508</a></p>
+</section>
+
+<section class="sec" id="assistir" data-secao="Para assistir" data-peso="leve">
+  <p class="rubrica">Para assistir</p>
+  <h2>Dois vídeos para o domingo: compressão que vira inteligência e threads que desobedecem a lógica</h2>
+  <div class="video"><a class="video-link" href="https://www.3blue1brown.com/lessons/arithmetic-codes/"><span class="video-play" aria-hidden="true"></span><span class="video-meta"><strong>How to compress text to 1 bit per character</strong><span>3Blue1Brown · Compression is Intelligence, parte 3 · 17 nov 2026</span></span></a>
+    <p>Grant Sanderson mostra como a codificação aritmética transforma as previsões de próximo caractere de um modelo de linguagem num esquema de compressão próximo do ótimo teórico. Se você treinou modelos, vai reconhecer a função de perda por trás de tudo; a parte 2 da série é sobre entropia cruzada.</p></div>
+  <div class="video"><a class="video-link" href="https://www.youtube.com/watch?v=E3hvLz717zM"><span class="video-play" aria-hidden="true"></span><span class="video-meta"><strong>Why Multi-Threaded Code Can Sometimes Misbehave (Weak Memory Concurrency)</strong><span>Computerphile · com Azalea Raad · 16 min</span></span></a>
+    <p>Parte do modelo de consistência sequencial de Lamport e mostra que um resultado “impossível”, duas threads lendo zero, acontece de verdade em C++ no hardware moderno. Combina com o mito 4 da capa: ordem é algo que você precisa garantir, não supor.</p></div>
+  <p class="fontes">Fontes: <a href="https://www.3blue1brown.com/lessons/arithmetic-codes/">3Blue1Brown</a> · <a href="https://rosetta.to/u/computerphile/why-multi-threaded-code-can-sometimes-misbehave-weak-memory-concurrency-computerphile">ficha do vídeo da Computerphile</a></p>
+</section>
+
+<section class="sec" id="fora-da-caixa" data-secao="Fora da caixa" data-peso="leve">
+  <p class="rubrica">Fora da caixa · games</p>
+  <h2>A Epic vai tirar os Blueprints do Unreal Engine 6, e o GTA VI chegou (no PC, só rumor)</h2>
+  <h3>Unreal Engine 6 sem programação visual</h3>
+  <p>Segundo o Game Developer (23/11), a Epic publicou um texto chamado “An update on Blueprints and the path to UE6” dizendo que o Unreal Engine 6 não vai suportar os Blueprints, o sistema de programação visual do Unreal, nem o Actor Gameplay Framework. O foco passa a ser Verse, uma linguagem própria, e o Scene Graph, um sistema hierárquico. Em junho, a Epic tinha dito que os dois conviveriam no UE6 como opção. A empresa atribui a mudança aos avanços em IA, que ajudariam a converter projetos do UE5 para o UE6, possivelmente de forma automática. <span class="st anuncio">Anúncio</span></p>
+  <p>A reação foi dura: o roteirista Chet Faliszek, ex-Valve, disse que a equipe dele fica no UE5, e o artigo lembra que o estúdio de <em>Clair Obscur: Expedition 33</em> descreveu o jogo como 95% construído com Blueprints.</p>
+  <p class="obs">Opinião da redação: é o velho embate entre programação visual e código, agora com a IA usada como argumento para migrar de um para o outro. Vale acompanhar quem migra e quem fica no UE5.</p>
+  <h3>GTA VI: recorde no lançamento, PC ainda no campo do rumor</h3>
+  <p>O GTA VI chegou em 19/11 aos consoles da Sony e da Microsoft. Num comunicado de 20/11, anexado a um documento da Take-Two na SEC, a Rockstar fala em US$ 3,79 bilhões em vendas no varejo no primeiro dia (estimativa da própria empresa até o fim de 19/11), 32,5 milhões de unidades vendidas antes do lançamento e nota 99 no Metacritic.</p>
+  <p><strong>Rumor, não fato:</strong> o site GamesBeat, citando quatro fontes do setor, diz que a versão para PC pode sair “já no primeiro trimestre de 2027”. A Rockstar não comentou e não há anúncio oficial.</p>
+  <p class="fontes">Fontes: <a href="https://www.gamedeveloper.com/programming/unreal-engine-6-to-remove-blueprints-and-actor-gameplay-framework-from-the-beginning">Game Developer</a> · <a href="https://www.sec.gov/Archives/edgar/data/0000946581/000162828026075217/exhibit9918k.htm">Comunicado da Rockstar (SEC, 20/11/2026)</a> · <a href="https://techspot.com/news/114187-gta-6-reportedly-coming-pc-q1-2027-months.html">TechSpot sobre a reportagem do GamesBeat</a></p>
+</section>
+
+<section class="sec" id="ferramentas" data-secao="Caixa de ferramentas" data-peso="leve">
+  <p class="rubrica">Caixa de ferramentas</p>
+  <h2>A documentação da Salesforce agora conversa direto com o seu assistente de IA</h2>
+  <p>Desde junho, as páginas em inglês da nova documentação de desenvolvedores da Salesforce têm opções para copiar ou ver a página em Markdown, com os blocos de código intactos. Em outubro chegaram o atalho para abrir a página no ChatGPT, no Claude ou no Perplexity e os índices <code>llms.txt</code>, feitos para agentes de IA lerem: o principal fica em <code>https://developer.salesforce.com/docs/llms.txt</code> e cobre mais de 40 produtos, cada um com o seu índice. Os botões de “abrir no assistente” passam links, não o texto, então o assistente precisa ter acesso à web. Não funcionam em páginas traduzidas nem em referências de API geradas a partir de especificação.</p>
+  <p>No mesmo blog, um post de 19/11 apresenta duas extensões do VS Code: o Metadata Visualizer, que desenha agentes, flows, Lightning pages, objetos e permission sets em modo somente leitura, e o Live Preview, que pré-visualiza componentes de interface como LWC com dados reais da org ou de exemplo.</p>
+  <div class="acao"><strong>O que fazer com isso:</strong> ao estudar um recurso novo, cole o Markdown da página oficial no seu assistente em vez de perguntar de memória. Você reduz respostas desatualizadas e ainda lê a fonte.</div>
+  <p class="fontes">Fontes: <a href="https://developer.salesforce.com/blogs/2026/11/bring-salesforce-developer-docs-into-your-ai-tools">Salesforce Developers Blog, 24/11/2026</a> · <a href="https://developer.salesforce.com/blogs/2026/11/headless-development-with-metadata-visualizer-and-live-preview">Salesforce Developers Blog, 19/11/2026</a></p>
+</section>
+
+<section class="sec" id="desafio" data-secao="Desafio de lógica" data-peso="medio">
+  <p class="rubrica">Desafio de lógica · nível 3</p>
+  <h2>Quantos clientes de verdade existem nessa base cheia de duplicados?</h2>
+  <p>Uma base tem <em>n</em> registros, numerados de 0 a <em>n</em>−1. Uma rotina de deduplicação encontrou pares <code>[a, b]</code> que representam o mesmo cliente (mesmo e-mail, mesmo documento). Duplicidade é transitiva: se 0 é o mesmo cliente que 1, e 1 é o mesmo que 2, então 0, 1 e 2 são um só. Escreva <code>clientes_unicos(n, pares)</code>, que devolve quantos clientes distintos existem.</p>
+  <p><strong>Restrições:</strong> 1 ≤ n ≤ 5.000; até 5.000 pares; um par pode repetir ou ligar um registro a ele mesmo. Cada teste tem limite de tempo.</p>
+<pre><code>Entrada:  n = 6, pares = [[0, 1], [1, 2], [3, 4]]
+Saída:    3      # grupos {0, 1, 2}, {3, 4} e {5}</code></pre>
+  <div class="runner" data-lang="python" data-func="clientes_unicos" data-testes="edicoes/2026-11/2026-11-29-testes.json">
+    <script type="application/json" class="runner-dados">{"exemplos":[{"args":[6,[[0,1],[1,2],[3,4]]],"esperado":3},{"args":[4,[[0,1],[2,3],[1,2]]],"esperado":1}],"ocultos":[{"args":[1,[]],"esperado":1},{"args":[5,[]],"esperado":5},{"args":[3,[[0,0],[1,1]]],"esperado":3},{"args":[5,[[0,4],[4,0],[4,0]]],"esperado":4},{"args":[4,[[0,1],[2,3],[1,2],[0,3]]],"esperado":1}]}</script>
+    <pre class="runner-inicial"><code>def clientes_unicos(n, pares):
+    # devolva quantos grupos de registros existem
+    return n</code></pre>
+  </div>
+  <details class="dica"><summary>Dica 1</summary><p>Pense nos registros como nós de um grafo e nos pares como arestas: a resposta é o número de componentes conexos. Uma busca em profundidade funciona, mas cuidado com recursão profunda em Python: há testes ocultos com correntes longas.</p></details>
+  <details class="dica"><summary>Dica 2</summary><p>Union-Find (Disjoint Set Union): cada registro aponta para um “representante”. Unir dois grupos é fazer um representante apontar para o outro. Comece com <em>n</em> grupos e subtraia 1 a cada união que junta grupos diferentes.</p></details>
+  <details class="solucao"><summary>Ver solução comentada</summary>
+<pre><code>def clientes_unicos(n, pares):
+    pai = list(range(n))
+    tam = [1] * n
+
+    def acha(x):
+        while pai[x] != x:
+            pai[x] = pai[pai[x]]   # encurta o caminho enquanto sobe
+            x = pai[x]
+        return x
+
+    grupos = n
+    for a, b in pares:
+        ra, rb = acha(a), acha(b)
+        if ra == rb:
+            continue               # já estavam no mesmo grupo
+        if tam[ra] &lt; tam[rb]:
+            ra, rb = rb, ra
+        pai[rb] = ra               # o grupo menor entra no maior
+        tam[ra] += tam[rb]
+        grupos -= 1
+    return grupos</code></pre>
+  <p><strong>Por que funciona:</strong> cada união bem-sucedida junta dois grupos em um, então o total cai exatamente uma vez por união. Com união por tamanho e compressão de caminho, cada operação custa O(α(n)) amortizado, em que α é a inversa da função de Ackermann, na prática uma constante. O total fica O(n + m·α(n)) para m pares, e a solução é iterativa, sem risco de estourar a pilha. Com n até 5.000, até uma solução que reetiqueta o vetor inteiro a cada união, O(n·m), passa nos testes; a DSU é a que continua de pé com milhões de registros.</p>
+  <p><strong>Curiosidade:</strong> as regras de duplicidade do Salesforce comparam registros aos pares. Agrupar de forma transitiva, como aqui, é o trabalho de ferramentas de resolução de identidade, que montam um perfil unificado a partir de muitos registros.</p>
+  </details>
+  <p class="fontes">Referência: <a href="https://usaco.guide/gold/dsu">USACO Guide — Disjoint Set Union</a></p>
+</section>
+
+<section class="sec" id="quiz" data-secao="Teste rápido" data-peso="leve">
+  <p class="rubrica">Teste rápido</p>
+  <h2>Quatro situações para testar o que ficou</h2>
+  <div class="quiz"><script type="application/json" class="quiz-dados">{"titulo": "Teste rápido", "perguntas": [{"p": "Um trigger publica um Platform Event configurado com Publish Immediately e, logo depois, uma validation rule faz a transação falhar. O que o assinante vê?", "opcoes": ["Recebe o evento de um registro que nunca chegou a ser salvo", "Não recebe nada, porque o evento é desfeito junto com o rollback", "Recebe o evento só quando o registro for salvo com sucesso depois"], "certa": 0, "explica": "Publish Immediately publica na hora da chamada, fora da fronteira da transação. Com Publish After Commit, o evento só sairia se o commit acontecesse."}, {"p": "Na saga da capa, a cobrança (passo 3) falhou depois que a oportunidade foi fechada e o pedido foi criado no ERP. O que a saga executa?", "opcoes": ["C1 e depois C2: reabre a oportunidade e cancela o pedido no ERP", "C2 e depois C1: cancela o pedido no ERP e reabre a oportunidade", "Só repete o passo 3 até a cobrança passar, sem compensar nada"], "certa": 1, "explica": "As compensações rodam na ordem inversa dos passos concluídos: primeiro desfaz-se o último que deu certo (o pedido), depois o anterior."}, {"p": "O CRM e o ERP editaram o mesmo cliente sem que um soubesse do outro. Qual mecanismo consegue detectar que as duas edições foram concorrentes?", "opcoes": ["Relógios de parede sincronizados com precisão de milissegundos", "Relógios lógicos de Lamport, que ordenam eventos por causalidade", "Vector clocks, como os que o Dynamo guarda em cada versão"], "certa": 2, "explica": "O relógio de Lamport dá uma ordem compatível com a causalidade, mas não distingue “aconteceu antes” de “aconteceu ao mesmo tempo”. Vector clocks distinguem."}, {"p": "Num sistema de quórum com N = 3 réplicas, qual configuração garante que toda leitura alcance pelo menos uma réplica com a última escrita confirmada?", "opcoes": ["R = 1 e W = 2, para deixar as leituras mais rápidas", "R = 2 e W = 1, para deixar as escritas mais rápidas", "R = 2 e W = 2, a configuração comum no Dynamo"], "certa": 2, "explica": "A condição é R + W > N. Só 2 + 2 = 4 passa de 3; nas outras duas a soma é 3, e uma leitura pode cair só em réplicas que não viram a escrita."}]}</script></div>
+  <p class="fontes">Fontes: <a href="https://trailhead.salesforce.com/content/learn/modules/platform_events_basics/platform_events_define_publish">Publish After Commit e Publish Immediately</a> · <a href="https://www.cs.princeton.edu/research/techreps/598">Sagas</a> · <a href="https://www.microsoft.com/en-us/research/publication/time-clocks-ordering-events-distributed-system">Lamport (1978)</a> · <a href="https://www.cs.princeton.edu/courses/archive/fall15/cos518/papers/dynamo.pdf">Dynamo (SOSP 2007)</a></p>
+</section>
+
+<section class="sec" id="notas" data-secao="Notas rápidas e agenda" data-peso="leve">
+  <p class="rubrica">Notas rápidas e agenda</p>
+  <h2>Para não ser pego de surpresa esta semana</h2>
+  <ul class="notas">
+    <li><strong>Atenção a integrações antigas:</strong> a partir de 1º/12/2026, todo usuário que se autentica via SOAP API <code>login()</code> precisa da permissão “Use Any API Auth”; quem não tiver recebe erro. Há uma release update em Setup para testar antes. É um passo para a aposentadoria do <code>login()</code> nas versões de API 31.0 a 64.0, prevista para o Summer ’27; a recomendação é migrar para OAuth com external client apps. <a href="https://developer.salesforce.com/blogs/2026/10/developers-guide-to-the-winter-27-release">Salesforce Developers</a></li>
+    <li><strong>OpenAI GPT-6.2 Astra e Sol</strong> (17/11): o Astra mira raciocínio e código exigentes, o Sol código e agentes do dia a dia. No mesmo dia, a Responses API ganhou em beta janelas de conclusão em segundo plano de 2 e 8 horas, com tokens 30% e 40% mais baratos que o padrão; modelos novos não terão o modo Flex. <span class="st beta">Beta</span> <a href="https://developers.openai.com/api/docs/changelog">Changelog da OpenAI</a></li>
+    <li><strong>GitHub:</strong> issues ganharam status (Backlog, Todo, In progress, In review, Done…) e boards por repositório, em <span class="st preview">Public preview</span> desde 23/11. <a href="https://github.blog/changelog/2026-11-23-issue-statuses-and-repository-boards-are-in-public-preview">GitHub Changelog</a></li>
+  </ul>
+  <ul class="agenda">
+    <li><time>30 nov – 4 dez</time><div><strong>AWS re:Invent 2026</strong> começa amanhã em Las Vegas, com keynotes transmitidos ao vivo. O resumo do que importa sai na edição de sexta. <a href="https://aws.amazon.com/events/reinvent/">Página oficial</a> · <a href="#e-2026-11-28">nota anterior</a></div></li>
+  </ul>
+  <p class="fontes">Fontes: <a href="https://developer.salesforce.com/blogs/2026/10/developers-guide-to-the-winter-27-release">Salesforce Developers</a> · <a href="https://developers.openai.com/api/docs/changelog">OpenAI</a> · <a href="https://github.blog/changelog/2026-11-23-issue-statuses-and-repository-boards-are-in-public-preview">GitHub</a> · <a href="https://aws.amazon.com/events/reinvent/">AWS</a></p>
+</section>
+
+</article>
